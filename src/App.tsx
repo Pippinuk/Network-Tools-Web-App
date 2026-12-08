@@ -8,6 +8,7 @@ import Home from "./pages/Home";
 import Index from "./pages/Index";
 import VossVrrp from "./pages/VossVrrp";
 import PanosPolicy from "./pages/PanosPolicy";
+import Throughput from "./pages/Throughput";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -23,6 +24,7 @@ const App = () => (
           <Route path="/subnet" element={<Index />} />
           <Route path="/voss" element={<VossVrrp />} />
           <Route path="/panos" element={<PanosPolicy />} />
+          <Route path="/throughput" element={<Throughput />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

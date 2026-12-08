@@ -4,7 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/Logo';
 import Navigation from '@/components/Navigation';
-import { Network, Server, ArrowRight, Layers, Shield } from 'lucide-react';
+import { Network, Server, ArrowRight, Layers, Shield, Gauge } from 'lucide-react';
 
 const Home = () => {
   const navigate = useNavigate();
@@ -34,6 +34,14 @@ const Home = () => {
       path: '/panos',
       color: 'bg-orange-500/10 text-orange-600',
     },
+    {
+      id: 'throughput',
+      title: 'Throughput Calculator',
+      description: 'Estimate data transfer times from size, bandwidth and latency, with adjustable overhead and TCP window settings.',
+      icon: Gauge,
+      path: '/throughput',
+      color: 'bg-primary/10 text-primary',
+    },
   ];
 
   return (
@@ -58,7 +66,7 @@ const Home = () => {
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
               SwitchCraft is a simple, fast collection of utilities for network engineers. Slice subnets, plan VLANs,
               generate Extreme Networks VOSS configuration, and build Palo Alto PAN-OS security policy
-              rules — including Terraform output — all from your browser.
+              rules — including Terraform output — and estimate data transfer times, all from your browser.
             </p>
           </div>
         </section>

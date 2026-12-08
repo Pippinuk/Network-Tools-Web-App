@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Keep throughput conversions and validation in `src/lib/throughputUtils.ts`; estimate a single TCP stream with min(usable link rate, effective window / RTT) plus one startup RTT, so latency does not falsely impose a per-packet delay. Use decimal data/bandwidth units and explicitly binary MiB windows; show assumptions beside results.
+
 - PAN-OS manual rule drafts require explicit entries for rule name, zones, addresses and App-ID before CSV normalization; broad-scope fields stay blank with a greyed "any" hint rather than a pre-filled value, and warnings stay in the draft helpers so they never mutate authored values or generated output.
 - Keep the PAN-OS illustrative example separate from the authored rule collection so it cannot enter generated outputs.
 - Resolve VOSS VRFs per VLAN with a shared GlobalRouter fallback; associate named VRFs before interface addresses and scope DHCP paths to that VRF, leaving Layer 2-only output unchanged. Named VRFs must already exist because creating them requires additional fabric settings.
