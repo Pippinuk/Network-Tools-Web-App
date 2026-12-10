@@ -1,3 +1,5 @@
-# PAN-OS subinterfaces
+# PAN-OS subinterface extensions
 
-- [x] Layer 3 subinterface builder (UI + CSV) with XML API, CLI and raw XML output.
+- [x] Add ARP, NDP and DDNS fields with shared UI/CSV validation and output.
+- [x] Add Terraform output for firewall and Panorama targets.
+- [x] Update tool descriptions and verify tests, downloads and browser behaviour.

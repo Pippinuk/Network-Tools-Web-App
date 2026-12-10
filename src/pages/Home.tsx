@@ -37,7 +37,7 @@ const Home = () => {
     {
       id: 'panos-interfaces',
       title: 'PAN-OS Subinterfaces',
-      description: 'Build Layer 3 subinterfaces in the UI or from CSV with zones, routers, IPv4/IPv6 and DHCP, then generate XML API or CLI commands.',
+      description: 'Build Layer 3 subinterfaces in the UI or from CSV, including ARP, NDP and DDNS. Generate XML API, CLI, raw XML or Terraform.',
       icon: Cable,
       path: '/panos-interfaces',
       color: 'bg-orange-500/10 text-orange-600',

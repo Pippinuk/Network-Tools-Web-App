@@ -24,7 +24,7 @@ const PanosInterfaces = () => (
           PAN-OS Layer 3 Subinterfaces
         </h1>
         <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
-          Build Layer 3 subinterfaces in the form or from a CSV, with tag, comment, router, virtual system, zone, IPv4, IPv6, DHCP and advanced settings — then copy XML API, CLI or raw XML for a firewall or Panorama template.
+          Build Layer 3 subinterfaces in the form or from a CSV, with tag, comment, router, virtual system, zone, IPv4, IPv6, DHCP, ARP, NDP, DDNS and advanced settings — then copy XML API, CLI, raw XML or Terraform HCL for a firewall or Panorama template.
         </p>
       </section>
 

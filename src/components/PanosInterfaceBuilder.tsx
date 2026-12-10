@@ -13,6 +13,7 @@ import {
   createSubinterfaceDraft, parseSubinterfaceDraft, subinterfaceToDraft, parseSubinterfaceCsv,
   generateSubinterfaceCsvTemplate, subinterfacesToCsv, generateSubinterfaceXmlApi, generateSubinterfaceCli, generateSubinterfaceRawXml,
 } from '@/lib/panosInterfaceUtils';
+import { generateSubinterfaceTerraform, generateSubinterfaceAssignmentCli } from '@/lib/panosInterfaceTerraform';
 import { Copy, Download, FileSpreadsheet, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 
 type Key = keyof SubinterfaceDraft;
@@ -86,6 +87,7 @@ const PanosInterfaceBuilder: React.FC = () => {
 
   const output = useMemo(() => {
     if (!items.length) return '';
+    if (format === 'tf') return generateSubinterfaceTerraform(items, target);
     if (format === 'cli') return generateSubinterfaceCli(items, target);
     if (format === 'raw') return generateSubinterfaceRawXml(items, target);
     return generateSubinterfaceXmlApi(items, target);
@@ -93,7 +95,7 @@ const PanosInterfaceBuilder: React.FC = () => {
   const panoramaMissing = target.target === 'panorama' && !target.template.trim();
 
   const copy = async () => { await navigator.clipboard.writeText(output); toast({ title: 'Copied to clipboard' }); };
-  const download = () => downloadFile(output, format === 'cli' ? 'panos-subinterfaces-cli.txt' : format === 'raw' ? 'panos-subinterfaces.xml' : 'panos-subinterfaces-xml-api.sh', 'text/plain');
+  const download = () => downloadFile(output, format === 'tf' ? 'panos-subinterfaces.tf' : format === 'cli' ? 'panos-subinterfaces-cli.txt' : format === 'raw' ? 'panos-subinterfaces.xml' : 'panos-subinterfaces-xml-api.sh', 'text/plain');
 
   const ipv4 = draft.ipv4_mode;
   return (
@@ -144,6 +146,38 @@ const PanosInterfaceBuilder: React.FC = () => {
                 : text('dhcp_relay_servers', 'DHCP relay servers (optional)', '10.0.0.10; 10.0.0.11', 'Up to 8 IPv4 servers')}
             </Section>
 
+            <Section title="Static ARP">
+              {text('arp_entries', 'Static ARP entries (optional)', '10.0.100.2=00:11:22:33:44:55', 'Use IPv4=MAC; separate entries with semicolons.')}
+            </Section>
+
+            <Section title="NDP (IPv6 neighbours)">
+              <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">Enable IPv6 above to configure neighbour discovery or NDP proxy.</p>
+              {draft.ipv6_enabled === 'yes' && <>
+                {text('ndp_neighbors', 'Static NDP neighbours (optional)', '2001:db8::2=00:11:22:33:44:55', 'Use IPv6=MAC; separate entries with semicolons.')}
+                {toggle('ndp_monitor', 'Enable NDP monitoring')}
+                {toggle('ndp_dad', 'Enable duplicate address detection')}
+                {text('ndp_dad_attempts', 'DAD attempts (optional)', '1', '0–10; blank leaves the device default')}
+                {text('ndp_ns_interval', 'Solicitation interval (seconds)', '', '1–3600; blank leaves the device default')}
+                {text('ndp_reachable_time', 'Reachable time (seconds)', '', '10–36000; blank leaves the device default')}
+                {toggle('ndp_proxy_enabled', 'Enable NDP proxy')}
+                {draft.ndp_proxy_enabled === 'yes' && text('ndp_proxy_addresses', 'NDP proxy addresses / prefixes', '2001:db8:100::/64; !2001:db8:100::10', 'Separate with semicolons. Prefix an excluded address with !.')}
+              </>}
+            </Section>
+
+            <Section title="Dynamic DNS (DDNS)">
+              {toggle('ddns_enabled', 'Enable DDNS')}
+              {draft.ddns_enabled === 'yes' && <>
+                {text('ddns_hostname', 'DDNS hostname', 'branch.example.com')}
+                {text('ddns_vendor', 'DDNS vendor', 'Exact vendor value from your device', 'Use the vendor identifier shown in your PAN-OS API browser.')}
+                {text('ddns_cert_profile', 'DDNS certificate profile (optional)')}
+                {text('ddns_update_interval', 'DDNS update interval (days)', '1', '1–30 days')}
+                {text('ddns_ipv4', 'DDNS IPv4 addresses (optional)', '10.0.100.1', 'Separate with semicolons; blank leaves address selection to the device.')}
+                {text('ddns_ipv6', 'DDNS IPv6 addresses (optional)', '2001:db8::1', 'IPv6 must be enabled; separate with semicolons.')}
+                {text('ddns_vendor_config', 'DDNS provider parameters (optional)', 'username=REPLACE_ME; password=REPLACE_ME', 'Use provider-specific name=value pairs; separate with semicolons.')}
+                <p className="text-xs text-destructive sm:col-span-2 lg:col-span-3">Use placeholders rather than real passwords in shared CSVs or downloads. Provider parameter names vary; verify them on your device. Protect Terraform state if you add credentials.</p>
+              </>}
+            </Section>
+
             <Section title="Advanced">
               {text('management_profile', 'Management profile (optional)', 'e.g. Allow-Ping')}
               {text('mtu', 'MTU (optional)', '1500', '576-9216')}
@@ -164,7 +198,7 @@ const PanosInterfaceBuilder: React.FC = () => {
 
         <TabsContent value="csv" className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Download the template, fill in one row per subinterface, then upload it. Blank cells use the same defaults as the form.
+            Download the template, fill in one row per subinterface, then upload it. Blank cells use the same defaults as the form. ARP/NDP entries use address=MAC; DDNS parameters use name=value. Separate multiple entries with semicolons. NDP proxy exclusions start with !. Older templates still import.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="gap-2" onClick={() => downloadFile(generateSubinterfaceCsvTemplate(), 'panos-subinterfaces-template.csv', 'text/csv')}>
@@ -241,12 +275,18 @@ const PanosInterfaceBuilder: React.FC = () => {
         </div>
         {panoramaMissing && <p className="text-sm text-destructive">Enter the Panorama template name to generate output.</p>}
         <Tabs value={format} onValueChange={setFormat}>
-          <TabsList>
+          <TabsList className="h-auto flex flex-wrap justify-start">
             <TabsTrigger value="xml">XML API</TabsTrigger>
             <TabsTrigger value="cli">CLI set commands</TabsTrigger>
             <TabsTrigger value="raw">Raw XML</TabsTrigger>
+            <TabsTrigger value="tf">Terraform HCL</TabsTrigger>
           </TabsList>
         </Tabs>
+        {format === 'tf' && <div className="space-y-2 text-sm">
+          <p className="text-destructive">Before applying: import existing zones and logical routers, and merge their existing settings and interface memberships into the generated resources. Otherwise Terraform may remove them.</p>
+          <p className="text-muted-foreground">Uses PaloAltoNetworks/panos v2.x. Run init and plan first; Terraform does not commit or push automatically. For a direct firewall, also run the companion virtual-system assignment commands after applying.</p>
+          {target.target === 'firewall' && <Button variant="outline" disabled={!items.length} onClick={() => downloadFile(generateSubinterfaceAssignmentCli(items, target), 'panos-subinterfaces-vsys-assignments.txt', 'text/plain')}>Download vsys assignment commands</Button>}
+        </div>}
         <Textarea readOnly aria-label="Generated configuration" value={panoramaMissing ? '' : output} placeholder="Add subinterfaces to see the generated configuration." className="font-mono text-xs min-h-[320px]" />
         <div className="flex gap-2">
           <Button variant="outline" className="gap-2" disabled={!output || panoramaMissing} onClick={copy}><Copy className="size-4" />Copy</Button>

@@ -34,6 +34,24 @@ export interface SubinterfaceDraft {
   ipv6_mss_adjustment: string;
   untagged_sub_interface: string;
   dhcp_relay_servers: string;
+  arp_entries: string;
+  ndp_neighbors: string;
+  ndp_monitor: string;
+  ndp_dad: string;
+  ndp_dad_attempts: string;
+  ndp_ns_interval: string;
+  ndp_reachable_time: string;
+  ndp_proxy_enabled: string;
+  ndp_proxy_addresses: string;
+  ddns_enabled: string;
+  ddns_hostname: string;
+  ddns_vendor: string;
+  ddns_cert_profile: string;
+  ddns_update_interval: string;
+  ddns_ipv4: string;
+  ddns_ipv6: string;
+  ddns_vendor_config: string;
+
 }
 
 export interface Subinterface {
@@ -63,6 +81,23 @@ export interface Subinterface {
   ipv6MssAdjustment: number | null;
   untagged: boolean;
   dhcpRelayServers: string[];
+  arpEntries: { name: string; hw_address: string }[];
+  ndpNeighbors: { name: string; hw_address: string }[];
+  ndpMonitor: boolean;
+  ndpDad: boolean;
+  ndpDadAttempts: number | null;
+  ndpNsInterval: number | null;
+  ndpReachableTime: number | null;
+  ndpProxyEnabled: boolean;
+  ndpProxyAddresses: { name: string; negate: boolean }[];
+  ddnsEnabled: boolean;
+  ddnsHostname: string;
+  ddnsVendor: string;
+  ddnsCertProfile: string;
+  ddnsUpdateInterval: number | null;
+  ddnsIpv4: string[];
+  ddnsIpv6: string[];
+  ddnsVendorConfig: { name: string; value: string }[];
 }
 
 export interface InterfaceTarget {
@@ -79,6 +114,24 @@ export const SUBINTERFACE_CSV_COLUMNS: (keyof SubinterfaceDraft)[] = [
   'ipv6_enabled', 'ipv6_interface_id', 'ipv6_addresses',
   'management_profile', 'mtu', 'adjust_tcp_mss', 'ipv4_mss_adjustment', 'ipv6_mss_adjustment',
   'untagged_sub_interface', 'dhcp_relay_servers',
+  'arp_entries',
+  'ndp_neighbors',
+  'ndp_monitor',
+  'ndp_dad',
+  'ndp_dad_attempts',
+  'ndp_ns_interval',
+  'ndp_reachable_time',
+  'ndp_proxy_enabled',
+  'ndp_proxy_addresses',
+  'ddns_enabled',
+  'ddns_hostname',
+  'ddns_vendor',
+  'ddns_cert_profile',
+  'ddns_update_interval',
+  'ddns_ipv4',
+  'ddns_ipv6',
+  'ddns_vendor_config',
+
 ];
 
 export const createSubinterfaceDraft = (): SubinterfaceDraft => ({
@@ -89,6 +142,11 @@ export const createSubinterfaceDraft = (): SubinterfaceDraft => ({
   ipv6_enabled: 'no', ipv6_interface_id: 'EUI-64', ipv6_addresses: '',
   management_profile: '', mtu: '', adjust_tcp_mss: 'no', ipv4_mss_adjustment: '40', ipv6_mss_adjustment: '60',
   untagged_sub_interface: 'no', dhcp_relay_servers: '',
+  arp_entries: '', ndp_neighbors: '', ndp_monitor: 'no', ndp_dad: 'yes',
+  ndp_dad_attempts: '', ndp_ns_interval: '', ndp_reachable_time: '',
+  ndp_proxy_enabled: 'no', ndp_proxy_addresses: '',
+  ddns_enabled: 'no', ddns_hostname: '', ddns_vendor: '', ddns_cert_profile: '',
+  ddns_update_interval: '1', ddns_ipv4: '', ddns_ipv6: '', ddns_vendor_config: '',
 });
 
 const list = (v: string) => v.split(/[;,\s]+/).map((s) => s.trim()).filter(Boolean);
@@ -99,13 +157,35 @@ const isIpv4Cidr = (v: string) => {
   const [ip, p, extra] = v.split('/');
   return extra === undefined && isIpv4(ip) && /^\d{1,2}$/.test(p ?? '') && Number(p) <= 32;
 };
+const isIpv6 = (ip: string) => {
+  if (!/^[0-9a-fA-F:]+$/.test(ip)) return false;
+  const halves = ip.split('::');
+  if (halves.length > 2) return false;
+  const groups = halves.flatMap((h) => h ? h.split(':') : []);
+  if (!groups.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g))) return false;
+  return halves.length === 2 ? groups.length < 8 : groups.length === 8;
+};
 const isIpv6Cidr = (v: string) => {
   const [ip, p, extra] = v.split('/');
-  if (extra !== undefined || !/^\d{1,3}$/.test(p ?? '') || Number(p) > 128) return false;
-  if (!/^[0-9a-fA-F:]+$/.test(ip) || (ip.match(/::/g) || []).length > 1) return false;
-  const groups = ip.split(':');
-  return groups.length <= 8 && groups.every((g) => g.length <= 4) && (ip.includes('::') || groups.length === 8);
+  return extra === undefined && /^\d{1,3}$/.test(p ?? '') && Number(p) <= 128 && isIpv6(ip);
 };
+const pairs = (v: string, label: string, errors: string[]): { name: string; value: string }[] => {
+  const seen = new Set<string>();
+  return v.split(/[;\n]+/).map((entry) => entry.trim()).filter(Boolean).flatMap((entry) => {
+    const i = entry.indexOf('=');
+    if (i < 1 || !entry.slice(i + 1).trim()) { errors.push(`${label}: use name=value for each entry.`); return []; }
+    const name = entry.slice(0, i).trim(), value = entry.slice(i + 1).trim();
+    if (seen.has(name)) { errors.push(`${label}: duplicate entry "${name}".`); return []; }
+    seen.add(name);
+    return [{ name, value }];
+  });
+};
+const macEntries = (v: string, ipv6: boolean, errors: string[]) =>
+  pairs(v, ipv6 ? 'Static NDP neighbours' : 'Static ARP entries', errors).map(({ name, value }) => {
+    if (!(ipv6 ? isIpv6(name) : isIpv4(name))) errors.push(`"${name}" is not a valid ${ipv6 ? 'IPv6' : 'IPv4'} neighbour address.`);
+    if (!/^(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/.test(value)) errors.push(`"${value}" is not a valid MAC address (use aa:bb:cc:dd:ee:ff).`);
+    return { name, hw_address: value.toLowerCase() };
+  });
 const optInt = (v: string, min: number, max: number, label: string, errors: string[]): number | null => {
   if (!v.trim()) return null;
   const n = Number(v.trim());
@@ -157,6 +237,27 @@ export const parseSubinterfaceDraft = (d: SubinterfaceDraft): { item: Subinterfa
   if (dhcpRelayServers.length > 8) errors.push('A maximum of 8 DHCP relay servers is supported.');
   if (dhcpRelayServers.length && ipv4Mode === 'dhcp') errors.push('DHCP relay cannot be used when the interface itself gets its address by DHCP.');
 
+  const arpEntries = macEntries(d.arp_entries, false, errors);
+  const ndpNeighbors = macEntries(d.ndp_neighbors, true, errors);
+  const ndpProxyEnabled = yes(d.ndp_proxy_enabled);
+  const ndpProxyAddresses = list(d.ndp_proxy_addresses).map((a) => ({ name: a.replace(/^!/, ''), negate: a.startsWith('!') }));
+  ndpProxyAddresses.filter((a) => !(isIpv6(a.name) || isIpv6Cidr(a.name))).forEach((a) => errors.push(`"${a.name}" is not a valid NDP proxy IPv6 address/prefix.`));
+  if (new Set(ndpProxyAddresses.map((a) => a.name)).size !== ndpProxyAddresses.length) errors.push('NDP proxy addresses must be unique.');
+  if (!ipv6Enabled && (ndpNeighbors.length || ndpProxyEnabled || yes(d.ndp_monitor) || d.ndp_dad_attempts.trim() || d.ndp_ns_interval.trim() || d.ndp_reachable_time.trim())) errors.push('Enable IPv6 before configuring NDP settings.');
+  if (ndpProxyAddresses.length && !ndpProxyEnabled) errors.push('Enable NDP proxy before adding proxy addresses.');
+  const ndpDadAttempts = optInt(d.ndp_dad_attempts, 0, 10, 'DAD attempts', errors);
+  const ndpNsInterval = optInt(d.ndp_ns_interval, 1, 3600, 'NDP solicitation interval', errors);
+  const ndpReachableTime = optInt(d.ndp_reachable_time, 10, 36000, 'NDP reachable time', errors);
+  const ddnsEnabled = yes(d.ddns_enabled);
+  const ddnsIpv4 = list(d.ddns_ipv4), ddnsIpv6 = list(d.ddns_ipv6);
+  ddnsIpv4.filter((a) => !isIpv4(a)).forEach((a) => errors.push(`"${a}" is not a valid DDNS IPv4 address.`));
+  ddnsIpv6.filter((a) => !isIpv6(a)).forEach((a) => errors.push(`"${a}" is not a valid DDNS IPv6 address.`));
+  const ddnsVendorConfig = pairs(d.ddns_vendor_config, 'DDNS provider parameters', errors);
+  const ddnsUpdateInterval = ddnsEnabled ? optInt(d.ddns_update_interval, 1, 30, 'DDNS update interval (days)', errors) : null;
+  if (ddnsEnabled && !d.ddns_hostname.trim()) errors.push('DDNS hostname is required when DDNS is enabled.');
+  if (ddnsEnabled && !d.ddns_vendor.trim()) errors.push('DDNS vendor is required when DDNS is enabled.');
+  if (ddnsEnabled && ddnsIpv6.length && !ipv6Enabled) errors.push('Enable IPv6 before selecting DDNS IPv6 addresses.');
+
   if (errors.length) return { item: null, errors };
   return {
     errors,
@@ -187,6 +288,10 @@ export const parseSubinterfaceDraft = (d: SubinterfaceDraft): { item: Subinterfa
       ipv6MssAdjustment: ipv6Mss,
       untagged,
       dhcpRelayServers,
+      arpEntries, ndpNeighbors, ndpMonitor: yes(d.ndp_monitor), ndpDad: yes(d.ndp_dad),
+      ndpDadAttempts, ndpNsInterval, ndpReachableTime, ndpProxyEnabled, ndpProxyAddresses,
+      ddnsEnabled, ddnsHostname: d.ddns_hostname.trim(), ddnsVendor: d.ddns_vendor.trim(),
+      ddnsCertProfile: d.ddns_cert_profile.trim(), ddnsUpdateInterval, ddnsIpv4, ddnsIpv6, ddnsVendorConfig,
     },
   };
 };
@@ -218,6 +323,19 @@ export const subinterfaceToDraft = (s: Subinterface): SubinterfaceDraft => ({
   ipv6_mss_adjustment: s.ipv6MssAdjustment === null ? '60' : String(s.ipv6MssAdjustment),
   untagged_sub_interface: s.untagged ? 'yes' : 'no',
   dhcp_relay_servers: s.dhcpRelayServers.join('; '),
+  arp_entries: s.arpEntries.map((a) => `${a.name}=${a.hw_address}`).join('; '),
+  ndp_neighbors: s.ndpNeighbors.map((a) => `${a.name}=${a.hw_address}`).join('; '),
+  ndp_monitor: s.ndpMonitor ? 'yes' : 'no', ndp_dad: s.ndpDad ? 'yes' : 'no',
+  ndp_dad_attempts: s.ndpDadAttempts === null ? '' : String(s.ndpDadAttempts),
+  ndp_ns_interval: s.ndpNsInterval === null ? '' : String(s.ndpNsInterval),
+  ndp_reachable_time: s.ndpReachableTime === null ? '' : String(s.ndpReachableTime),
+  ndp_proxy_enabled: s.ndpProxyEnabled ? 'yes' : 'no',
+  ndp_proxy_addresses: s.ndpProxyAddresses.map((a) => `${a.negate ? '!' : ''}${a.name}`).join('; '),
+  ddns_enabled: s.ddnsEnabled ? 'yes' : 'no', ddns_hostname: s.ddnsHostname,
+  ddns_vendor: s.ddnsVendor, ddns_cert_profile: s.ddnsCertProfile,
+  ddns_update_interval: s.ddnsUpdateInterval === null ? '' : String(s.ddnsUpdateInterval),
+  ddns_ipv4: s.ddnsIpv4.join('; '), ddns_ipv6: s.ddnsIpv6.join('; '),
+  ddns_vendor_config: s.ddnsVendorConfig.map((a) => `${a.name}=${a.value}`).join('; '),
 });
 
 // ---------- CSV ----------
@@ -243,9 +361,9 @@ const normHeader = (h: string) => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, 
 
 export const generateSubinterfaceCsvTemplate = (): string => {
   const rows: Partial<SubinterfaceDraft>[] = [
-    { parent_interface: 'ethernet1/1', unit: '100', tag: '100', comment: 'Users VLAN', zone: 'Trust', router_type: 'virtual', router_name: 'default', ipv4_mode: 'static', ipv4_addresses: '10.0.100.1/24', management_profile: 'Allow-Ping', dhcp_relay_servers: '10.0.0.10; 10.0.0.11' },
-    { parent_interface: 'ae1', unit: '200', tag: '200', comment: 'Servers dual-stack', zone: 'Servers', router_type: 'logical', router_name: 'LR-1', logical_vrf: 'default', ipv4_mode: 'static', ipv4_addresses: '10.0.200.1/24', ipv6_enabled: 'yes', ipv6_addresses: '2001:db8:200::1/64', mtu: '9000', adjust_tcp_mss: 'yes' },
-    { parent_interface: 'ethernet1/2', unit: '300', tag: '300', comment: 'ISP handoff', zone: 'Untrust', router_type: 'virtual', router_name: 'default', ipv4_mode: 'dhcp', dhcp_default_route: 'yes', dhcp_route_metric: '10' },
+    { parent_interface: 'ethernet1/1', unit: '100', tag: '100', comment: 'Users VLAN', arp_entries: '10.0.100.2=00:11:22:33:44:55', zone: 'Trust', router_type: 'virtual', router_name: 'default', ipv4_mode: 'static', ipv4_addresses: '10.0.100.1/24', management_profile: 'Allow-Ping', dhcp_relay_servers: '10.0.0.10; 10.0.0.11' },
+    { parent_interface: 'ae1', unit: '200', tag: '200', comment: 'Servers dual-stack', ndp_neighbors: '2001:db8:200::2=00:11:22:33:44:66', ndp_proxy_enabled: 'yes', ndp_proxy_addresses: '2001:db8:201::/64', zone: 'Servers', router_type: 'logical', router_name: 'LR-1', logical_vrf: 'default', ipv4_mode: 'static', ipv4_addresses: '10.0.200.1/24', ipv6_enabled: 'yes', ipv6_addresses: '2001:db8:200::1/64', mtu: '9000', adjust_tcp_mss: 'yes' },
+    { parent_interface: 'ethernet1/2', unit: '300', tag: '300', comment: 'ISP handoff', ddns_enabled: 'yes', ddns_hostname: 'branch.example.com', ddns_vendor: 'dyndns', ddns_vendor_config: 'username=REPLACE_ME; password=REPLACE_ME', zone: 'Untrust', router_type: 'virtual', router_name: 'default', ipv4_mode: 'dhcp', dhcp_default_route: 'yes', dhcp_route_metric: '10' },
   ];
   const base = createSubinterfaceDraft();
   const lines = [SUBINTERFACE_CSV_COLUMNS.join(',')];
@@ -263,7 +381,15 @@ export const subinterfacesToCsv = (items: Subinterface[]): string =>
   })].join('\n') + '\n';
 
 export const parseSubinterfaceCsv = (text: string): { items: Subinterface[]; errors: string[] } => {
-  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  const lines: string[] = [];
+  let record = '', quoted = false;
+  for (const c of text.replace(/^\uFEFF/, '')) {
+    if (c === '"') quoted = !quoted;
+    if (c === '\n' && !quoted) { if (record.trim()) lines.push(record.replace(/\r$/, '')); record = ''; }
+    else record += c;
+  }
+  if (record.trim()) lines.push(record);
+  if (quoted) return { items: [], errors: ['The CSV has an unclosed quoted cell.'] };
   if (!lines.length) return { items: [], errors: ['The CSV file appears to be empty.'] };
   const header = splitCsvLine(lines[0]).map(normHeader);
   if (!header.includes('parent_interface')) {
@@ -318,7 +444,12 @@ export const subinterfaceToXml = (s: Subinterface): string => {
     if (s.ipv6Addresses.length) {
       x += `<address>${s.ipv6Addresses.map((a) => `<entry name='${a}'><enable-on-interface>yes</enable-on-interface></entry>`).join('')}</address>`;
     }
-    x += '</ipv6>';
+    x += `<neighbor-discovery><enable-dad>${s.ndpDad ? 'yes' : 'no'}</enable-dad><enable-ndp-monitor>${s.ndpMonitor ? 'yes' : 'no'}</enable-ndp-monitor>`;
+    if (s.ndpDadAttempts !== null) x += `<dad-attempts>${s.ndpDadAttempts}</dad-attempts>`;
+    if (s.ndpNsInterval !== null) x += `<ns-interval>${s.ndpNsInterval}</ns-interval>`;
+    if (s.ndpReachableTime !== null) x += `<reachable-time>${s.ndpReachableTime}</reachable-time>`;
+    if (s.ndpNeighbors.length) x += `<neighbor>${s.ndpNeighbors.map((a) => `<entry name='${a.name}'><hw-address>${a.hw_address}</hw-address></entry>`).join('')}</neighbor>`;
+    x += '</neighbor-discovery></ipv6>';
   }
   if (s.managementProfile) x += `<interface-management-profile>${esc(s.managementProfile)}</interface-management-profile>`;
   if (s.mtu !== null) x += `<mtu>${s.mtu}</mtu>`;
@@ -327,6 +458,17 @@ export const subinterfaceToXml = (s: Subinterface): string => {
     if (s.ipv4MssAdjustment !== null) x += `<ipv4-mss-adjustment>${s.ipv4MssAdjustment}</ipv4-mss-adjustment>`;
     if (s.ipv6MssAdjustment !== null) x += `<ipv6-mss-adjustment>${s.ipv6MssAdjustment}</ipv6-mss-adjustment>`;
     x += '</adjust-tcp-mss>';
+  }
+  if (s.arpEntries.length) x += `<arp>${s.arpEntries.map((a) => `<entry name='${a.name}'><hw-address>${a.hw_address}</hw-address></entry>`).join('')}</arp>`;
+  if (s.ndpProxyEnabled) x += `<ndp-proxy><enabled>yes</enabled><address>${s.ndpProxyAddresses.map((a) => `<entry name='${a.name}'><negate>${a.negate ? 'yes' : 'no'}</negate></entry>`).join('')}</address></ndp-proxy>`;
+  if (s.ddnsEnabled) {
+    x += `<ddns-config><ddns-enabled>yes</ddns-enabled><ddns-hostname>${esc(s.ddnsHostname)}</ddns-hostname><ddns-vendor>${esc(s.ddnsVendor)}</ddns-vendor>`;
+    if (s.ddnsCertProfile) x += `<ddns-cert-profile>${esc(s.ddnsCertProfile)}</ddns-cert-profile>`;
+    if (s.ddnsUpdateInterval !== null) x += `<ddns-update-interval>${s.ddnsUpdateInterval}</ddns-update-interval>`;
+    if (s.ddnsIpv4.length) x += `<ddns-ip>${s.ddnsIpv4.map((a) => `<member>${a}</member>`).join('')}</ddns-ip>`;
+    if (s.ddnsIpv6.length) x += `<ddns-ipv6>${s.ddnsIpv6.map((a) => `<member>${a}</member>`).join('')}</ddns-ipv6>`;
+    if (s.ddnsVendorConfig.length) x += `<ddns-vendor-config>${s.ddnsVendorConfig.map((a) => `<entry name='${esc(a.name)}'><value>${esc(a.value)}</value></entry>`).join('')}</ddns-vendor-config>`;
+    x += '</ddns-config>';
   }
   return x;
 };
@@ -361,6 +503,8 @@ export const buildXmlCalls = (s: Subinterface, t: InterfaceTarget): XmlCall[] =>
   return calls;
 };
 
+const shellDouble = (v: string) => v.replace(/[\\"$`]/g, (c) => `\\${c}`);
+
 const targetLabel = (t: InterfaceTarget) =>
   t.target === 'panorama' ? `Panorama template "${t.template}"` : 'Firewall (direct)';
 
@@ -378,8 +522,8 @@ export const generateSubinterfaceXmlApi = (items: Subinterface[], t: InterfaceTa
       out += '  --data-urlencode "type=config" \\\n';
       out += '  --data-urlencode "action=set" \\\n';
       out += `  --data-urlencode "key=${t.apiKeyPlaceholder}" \\\n`;
-      out += `  --data-urlencode "xpath=${c.xpath}" \\\n`;
-      out += `  --data-urlencode "element=${c.element}"\n\n`;
+      out += `  --data-urlencode "xpath=${shellDouble(c.xpath)}" \\\n`;
+      out += `  --data-urlencode "element=${shellDouble(c.element)}"\n\n`;
     });
   });
   out += '# ==== Commit ====\n';
@@ -414,6 +558,28 @@ export const generateSubinterfaceCli = (items: Subinterface[], t: InterfaceTarge
       out += `${base} ipv6 enabled yes\n`;
       out += `${base} ipv6 interface-id ${s.ipv6InterfaceId}\n`;
       s.ipv6Addresses.forEach((a) => (out += `${base} ipv6 address ${a} enable-on-interface yes\n`));
+    }
+    s.arpEntries.forEach((a) => { out += `${base} arp ${a.name} hw-address ${a.hw_address}\n`; });
+    if (s.ipv6Enabled) {
+      out += `${base} ipv6 neighbor-discovery enable-dad ${s.ndpDad ? 'yes' : 'no'}\n`;
+      out += `${base} ipv6 neighbor-discovery enable-ndp-monitor ${s.ndpMonitor ? 'yes' : 'no'}\n`;
+      if (s.ndpDadAttempts !== null) out += `${base} ipv6 neighbor-discovery dad-attempts ${s.ndpDadAttempts}\n`;
+      if (s.ndpNsInterval !== null) out += `${base} ipv6 neighbor-discovery ns-interval ${s.ndpNsInterval}\n`;
+      if (s.ndpReachableTime !== null) out += `${base} ipv6 neighbor-discovery reachable-time ${s.ndpReachableTime}\n`;
+      s.ndpNeighbors.forEach((a) => { out += `${base} ipv6 neighbor-discovery neighbor ${a.name} hw-address ${a.hw_address}\n`; });
+    }
+    if (s.ndpProxyEnabled) {
+      out += `${base} ndp-proxy enabled yes\n`;
+      s.ndpProxyAddresses.forEach((a) => { out += `${base} ndp-proxy address ${a.name} negate ${a.negate ? 'yes' : 'no'}\n`; });
+    }
+    if (s.ddnsEnabled) {
+      const dd = `${base} ddns-config`;
+      out += `${dd} ddns-enabled yes\n${dd} ddns-hostname ${q(s.ddnsHostname)}\n${dd} ddns-vendor ${q(s.ddnsVendor)}\n`;
+      if (s.ddnsCertProfile) out += `${dd} ddns-cert-profile ${q(s.ddnsCertProfile)}\n`;
+      if (s.ddnsUpdateInterval !== null) out += `${dd} ddns-update-interval ${s.ddnsUpdateInterval}\n`;
+      s.ddnsIpv4.forEach((a) => { out += `${dd} ddns-ip ${a}\n`; });
+      s.ddnsIpv6.forEach((a) => { out += `${dd} ddns-ipv6 ${a}\n`; });
+      s.ddnsVendorConfig.forEach((a) => { out += `${dd} ddns-vendor-config ${q(a.name)} value ${q(a.value)}\n`; });
     }
     if (s.managementProfile) out += `${base} interface-management-profile ${q(s.managementProfile)}\n`;
     if (s.mtu !== null) out += `${base} mtu ${s.mtu}\n`;
