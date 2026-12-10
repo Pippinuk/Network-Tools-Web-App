@@ -8,6 +8,7 @@ import Home from "./pages/Home";
 import Index from "./pages/Index";
 import VossVrrp from "./pages/VossVrrp";
 import PanosPolicy from "./pages/PanosPolicy";
+import PanosInterfaces from "./pages/PanosInterfaces";
 import Throughput from "./pages/Throughput";
 import NotFound from "./pages/NotFound";
 
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/subnet" element={<Index />} />
           <Route path="/voss" element={<VossVrrp />} />
           <Route path="/panos" element={<PanosPolicy />} />
+          <Route path="/panos-interfaces" element={<PanosInterfaces />} />
           <Route path="/throughput" element={<Throughput />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

@@ -4,7 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/Logo';
 import Navigation from '@/components/Navigation';
-import { Network, Server, ArrowRight, Layers, Shield, Gauge } from 'lucide-react';
+import { Network, Server, ArrowRight, Layers, Shield, Gauge, Cable } from 'lucide-react';
 
 const Home = () => {
   const navigate = useNavigate();
@@ -32,6 +32,14 @@ const Home = () => {
       description: 'Create App-ID based rules or upload a CSV and generate Panorama or firewall API, XML, REST, or Terraform commands.',
       icon: Shield,
       path: '/panos',
+      color: 'bg-orange-500/10 text-orange-600',
+    },
+    {
+      id: 'panos-interfaces',
+      title: 'PAN-OS Subinterfaces',
+      description: 'Build Layer 3 subinterfaces in the UI or from CSV with zones, routers, IPv4/IPv6 and DHCP, then generate XML API or CLI commands.',
+      icon: Cable,
+      path: '/panos-interfaces',
       color: 'bg-orange-500/10 text-orange-600',
     },
     {
