@@ -37,7 +37,7 @@ const Home = () => {
     {
       id: 'panos-interfaces',
       title: 'PAN-OS Subinterfaces',
-      description: 'Build Layer 3 subinterfaces in the UI or from CSV, including ARP, NDP and DDNS. Generate XML API, CLI, raw XML or Terraform.',
+      description: 'Describe the subinterfaces you need, in the form or from a CSV, and get the config or Terraform to create them.',
       icon: Cable,
       path: '/panos-interfaces',
       color: 'bg-orange-500/10 text-orange-600',
@@ -72,9 +72,10 @@ const Home = () => {
               Welcome to SwitchCraft
             </h1>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              SwitchCraft is a simple, fast collection of utilities for network engineers. Slice subnets, plan VLANs,
-              generate Extreme Networks VOSS configuration, and build Palo Alto PAN-OS security policy
-              rules — including Terraform output — and estimate data transfer times, all from your browser.
+              SwitchCraft is a handful of everyday utilities for network engineers, all in the browser. Slice a subnet
+              into VLANs, plan VOSS VLANs with I-SIDs and VRRP, write Palo Alto security rules and Layer 3
+              subinterfaces, and work out how long a transfer will really take. Each one leaves you with copy-ready
+              config, CSV or Terraform when you need it.
             </p>
           </div>
         </section>
