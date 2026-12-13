@@ -109,7 +109,7 @@ const PanosInterfaceBuilder: React.FC = () => {
         <TabsContent value="manual">
           <form noValidate onSubmit={save} className="space-y-4">
             <Section title="General">
-              {text('parent_interface', 'Parent interface', 'ethernet1/1 or ae1 (example)')}
+              {text('parent_interface', 'Parent interface', 'e.g. ethernet1/1 or ae1')}
               {text('unit', 'Subinterface number', '100', `Interface name: ${draft.parent_interface || 'ethernet1/1'}.${draft.unit || '100'}`)}
               {text('tag', 'VLAN tag', draft.unit || '1-4094', 'Blank uses the subinterface number')}
               {text('comment', 'Comment')}
