@@ -4,7 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import Logo from '@/components/Logo';
 import Navigation from '@/components/Navigation';
-import { Network, Server, ArrowRight, Layers, Shield, Gauge, Cable } from 'lucide-react';
+import { Network, Server, ArrowRight, Layers, Shield, Gauge, Cable, Plug } from 'lucide-react';
 
 const Home = () => {
   const navigate = useNavigate();
@@ -24,6 +24,14 @@ const Home = () => {
       description: 'Generate Extreme Networks VOSS configurations with VLANs, I-SIDs, and VRRP cluster settings.',
       icon: Server,
       path: '/voss',
+      color: 'bg-emerald-500/10 text-emerald-600',
+    },
+    {
+      id: 'voss-flex-uni',
+      title: 'VOSS Flex-UNI Ports',
+      description: 'Turn off auto-sense, enable Flex-UNI and map untagged ports to an I-SID, as ready-to-paste CLI commands.',
+      icon: Plug,
+      path: '/voss-flex-uni',
       color: 'bg-emerald-500/10 text-emerald-600',
     },
     {
@@ -73,7 +81,7 @@ const Home = () => {
             </h1>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
               SwitchCraft is a handful of everyday utilities for network engineers, all in the browser. Slice a subnet
-              into VLANs, plan VOSS VLANs with I-SIDs and VRRP, write Palo Alto security rules and Layer 3
+              into VLANs, plan VOSS VLANs with I-SIDs and VRRP, set up Flex-UNI ports, write Palo Alto security rules and Layer 3
               subinterfaces, and work out how long a transfer will really take. Each one leaves you with copy-ready
               config, CSV or Terraform when you need it.
             </p>

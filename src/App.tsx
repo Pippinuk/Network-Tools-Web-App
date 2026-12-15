@@ -7,6 +7,7 @@ import { HashRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Index from "./pages/Index";
 import VossVrrp from "./pages/VossVrrp";
+import VossFlexUni from "./pages/VossFlexUni";
 import PanosPolicy from "./pages/PanosPolicy";
 import PanosInterfaces from "./pages/PanosInterfaces";
 import Throughput from "./pages/Throughput";
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/" element={<Home />} />
           <Route path="/subnet" element={<Index />} />
           <Route path="/voss" element={<VossVrrp />} />
+          <Route path="/voss-flex-uni" element={<VossFlexUni />} />
           <Route path="/panos" element={<PanosPolicy />} />
           <Route path="/panos-interfaces" element={<PanosInterfaces />} />
           <Route path="/throughput" element={<Throughput />} />

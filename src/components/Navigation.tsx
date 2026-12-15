@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Home, Menu, Network, Server, Shield, Gauge, Cable } from 'lucide-react';
+import { Home, Menu, Network, Server, Shield, Gauge, Cable, Plug } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -58,6 +58,14 @@ const Navigation = () => {
             >
               <Server className="size-5" />
               <span>VOSS VLAN / I-SID / VRRP</span>
+            </Link>
+            <Link
+              to="/voss-flex-uni"
+              className="flex items-center gap-3 rounded-md p-3 text-sm font-medium hover:bg-accent"
+              onClick={() => setOpen(false)}
+            >
+              <Plug className="size-5" />
+              <span>VOSS Flex-UNI Ports</span>
             </Link>
             <Link
               to="/panos"

@@ -9,3 +9,4 @@
 - PAN-OS subinterfaces: UI forms and CSV rows both become string drafts validated by `parseSubinterfaceDraft` in `src/lib/panosInterfaceUtils.ts`, so blank CSV cells get the same defaults and checks as the form.
 
 - Keep native PAN-OS subinterface Terraform generation in `src/lib/panosInterfaceTerraform.ts`; use per-interface virtual-router attachments, group shared zone/logical-router memberships, warn to import/merge existing objects, and provide separate direct-firewall vsys assignment commands because the provider only imports vsys through template locations.
+- Keep VOSS Flex-UNI port parsing, validation and command generation in `src/lib/vossFlexUniUtils.ts`; each entry pairs a port list with one I-SID and every action is an independent toggle, so the page only renders drafts and never builds commands itself.
