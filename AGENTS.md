@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Do not restore the legacy externally hosted GPT Engineer script in `index.html`; it is not required for GitHub Pages hosting and unnecessarily contacts a third-party host.
+
 - Keep throughput conversions and validation in `src/lib/throughputUtils.ts`; estimate a single TCP stream with min(usable link rate, effective window / RTT) plus one startup RTT, so latency does not falsely impose a per-packet delay. Use decimal data/bandwidth units and explicitly binary MiB windows; show assumptions beside results.
 
 - PAN-OS manual rule drafts require explicit entries for rule name, zones, addresses and App-ID before CSV normalization; broad-scope fields stay blank with a greyed "any" hint rather than a pre-filled value, and warnings stay in the draft helpers so they never mutate authored values or generated output.
