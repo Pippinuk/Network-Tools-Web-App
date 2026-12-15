@@ -19,3 +19,9 @@
 
 - [x] Add independent odd/even master choices shared by table and CLI.
 - [x] Verify VLAN-ID parity, priorities, overrides and cluster-size changes.
+
+# Subnet Slicer clarity
+
+- [x] Combine duplicate results into one editable table with expandable network details.
+- [x] Group VLAN settings and clearly named exports in the same results panel.
+- [x] Verify calculation modes, edits, downloads and mobile layout.

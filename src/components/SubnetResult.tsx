@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
+import NetboxExportGenerator from './NetboxExportGenerator';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { subnetsToCsv, downloadFile, prefixToSubnetMask, generateVlanIds } from '@/lib/exportUtils';
-import { FileDown, Share2, ChevronRight, ChevronDown, Network, Globe, Router, Users, Settings } from 'lucide-react';
+import { FileDown, ChevronRight, ChevronDown, Network, Globe, Users, Server, ArrowRight, Copy } from 'lucide-react';
 import { formatNumber } from '@/lib/subnetUtils';
 import { useToast } from '@/components/ui/use-toast';
 import { 
@@ -28,16 +29,21 @@ interface SubnetResultProps {
   originalSubnet: string;
   calculationMethod?: 'vlans' | 'mask';
   className?: string;
+  vlanSettings?: React.ReactNode;
+  onSendToVoss?: () => void;
 }
 
 const SubnetResult: React.FC<SubnetResultProps> = ({ 
   subnets,
   originalSubnet,
   calculationMethod = 'vlans',
-  className
+  className,
+  vlanSettings,
+  onSendToVoss
 }) => {
   const [expandedSubnet, setExpandedSubnet] = useState<string | null>(null);
   const [vlanIds, setVlanIds] = useState<Record<number, number>>({});
+  const [vlanNames, setVlanNames] = useState<Record<number, string>>({});
   const { toast } = useToast();
 
   // Initialize VLAN IDs based on session storage with default starting at 2
@@ -98,16 +104,6 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
     setExpandedSubnet(expandedSubnet === subnet ? null : subnet);
   };
 
-  const scrollToConfigGenerator = () => {
-    const configSection = document.querySelector('[data-config-generator]');
-    if (configSection) {
-      configSection.scrollIntoView({ 
-        behavior: 'smooth',
-        block: 'start'
-      });
-    }
-  };
-
   const handleExportCsv = () => {
     try {
       const csvData = subnetsToCsv(subnets, originalSubnet, calculationMethod);
@@ -136,32 +132,10 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
   return (
     <Card className={cn('animate-fade-in', className)}>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <Network className="size-5 text-primary" />
-            Subnet Results
-          </CardTitle>
-          <div className="flex gap-2">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={scrollToConfigGenerator}
-              className="gap-2"
-            >
-              <Settings className="size-4" />
-              Generate Config
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={handleExportCsv}
-              className="gap-2"
-            >
-              <FileDown className="size-4" />
-              Export CSV
-            </Button>
-          </div>
-        </div>
+        <CardTitle className="flex items-center gap-2">
+          <Network className="size-5 text-primary" />
+          Subnet & VLAN Results
+        </CardTitle>
         <p className="text-sm text-muted-foreground">
           {calculationMethod === 'vlans' 
             ? `Original subnet ${originalSubnet} divided into ${subnets.length} equal parts`
@@ -170,14 +144,21 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
         </p>
       </CardHeader>
       
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-6">
+        <section aria-label="VLAN settings" className="rounded-lg border bg-muted/20 p-4">
+          <h3 className="font-medium mb-3">VLAN settings</h3>
+          {vlanSettings}
+        </section>
+        <p className="text-sm text-muted-foreground">
+          Edit VLAN names here. Use the details button to see addresses, subnet masks and host ranges.
+        </p>
         {/* Stylish Subnet Overview Table */}
         <div className="border rounded-lg overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
                 <TableHead className="w-20">VLAN</TableHead>
-                <TableHead>Name</TableHead>
+                <TableHead>VLAN Name</TableHead>
                 <TableHead>Subnet</TableHead>
                 <TableHead className="text-right">Hosts</TableHead>
                 <TableHead className="w-12"></TableHead>
@@ -186,36 +167,60 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
             <TableBody>
               {subnets.map((subnet, index) => {
                 const currentVlanId = vlanIds[index] || (parseInt(sessionStorage.getItem('startingVlanId') || '2', 10) + index);
-                const vlanName = generateVlanName(currentVlanId);
                 const isExpanded = expandedSubnet === subnet.subnet;
                 
-                return (
-                  <React.Fragment key={subnet.subnet}>
-                    <TableRow 
-                      className="cursor-pointer hover:bg-muted/30 transition-colors"
-                      onClick={() => toggleExpand(subnet.subnet)}
+                return [
+                    <TableRow key={subnet.subnet}
+                      className="hover:bg-muted/30 transition-colors"
                     >
                       <TableCell>
                         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
                           {currentVlanId}
                         </span>
                       </TableCell>
-                      <TableCell className="font-medium">{vlanName}</TableCell>
-                      <TableCell className="font-mono text-sm">{subnet.subnet}</TableCell>
+                      <TableCell>
+                        <Input
+                          aria-label={`VLAN name for ${subnet.subnet}`}
+                          placeholder={generateVlanName(currentVlanId)}
+                          value={vlanNames[index] || ''}
+                          onChange={(e) => setVlanNames((prev) => ({ ...prev, [index]: e.target.value }))}
+                          className="h-8 min-w-32"
+                        />
+                      </TableCell>
+                      <TableCell className="font-mono text-sm">
+                        <div className="flex items-center gap-1 whitespace-nowrap">
+                          {subnet.subnet}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Copy subnet ${subnet.subnet}`}
+                            onClick={() => navigator.clipboard.writeText(subnet.subnet).then(
+                              () => toast({ title: "Subnet copied", description: subnet.subnet }),
+                              () => toast({ title: "Copy failed", description: "Please copy the subnet manually.", variant: "destructive" })
+                            )}
+                            className="h-7 w-7 p-0"
+                          >
+                            <Copy className="size-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
                       <TableCell className="text-right text-sm">
                         {formatNumber(subnet.hostsCount)}
                       </TableCell>
                       <TableCell>
-                        {isExpanded ? (
-                          <ChevronDown className="size-4 text-muted-foreground" />
-                        ) : (
-                          <ChevronRight className="size-4 text-muted-foreground" />
-                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Details for ${subnet.subnet}`}
+                          aria-expanded={isExpanded}
+                          onClick={() => toggleExpand(subnet.subnet)}
+                        >
+                          {isExpanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+                        </Button>
                       </TableCell>
-                    </TableRow>
-                    
-                    {isExpanded && (
-                      <TableRow>
+                    </TableRow>,
+                    isExpanded && (
+                      <TableRow key={`${subnet.subnet}-details`}>
                         <TableCell colSpan={5} className="p-0">
                           <div className="p-4 bg-muted/20 border-t">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -264,20 +269,41 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
                           </div>
                         </TableCell>
                       </TableRow>
-                    )}
-                  </React.Fragment>
-                );
+                    )
+                ];
               })}
             </TableBody>
           </Table>
         </div>
 
-        <div className="flex justify-end">
-          <Button variant="outline" size="sm" className="gap-2">
-            <Share2 className="size-3" />
-            Share Results
-          </Button>
-        </div>
+        <section aria-label="Export results" className="border-t pt-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-medium">Export results</h3>
+              <p className="text-sm text-muted-foreground">Download subnet details or choose a NetBox import below.</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-2">
+              <FileDown className="size-4" />
+              Subnet Details CSV
+            </Button>
+          </div>
+          <NetboxExportGenerator
+            subnets={subnets}
+            originalSubnet={originalSubnet}
+            vlanIds={vlanIds}
+            vlanNames={vlanNames}
+          />
+        </section>
+        {onSendToVoss && (
+          <div className="border-t pt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">Need switch commands instead?</p>
+            <Button onClick={onSendToVoss} variant="secondary" className="gap-2 whitespace-normal h-auto py-2">
+              <Server className="size-4 shrink-0" />
+              Send subnets to VOSS generator
+              <ArrowRight className="size-4 shrink-0" />
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

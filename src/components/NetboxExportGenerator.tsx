@@ -1,14 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import {
   downloadFile,
-  generateVlanIds,
   generateNetboxPrefixesCsv,
   generateNetboxVlansCsv,
 } from '@/lib/exportUtils';
 import { Download, Database, AlertTriangle } from 'lucide-react';
-import SubnetResultTable from './SubnetResultTable';
 
 interface NetboxExportGeneratorProps {
   subnets: Array<{
@@ -20,46 +18,12 @@ interface NetboxExportGeneratorProps {
     hostsCount: number;
   }>;
   originalSubnet: string;
+  vlanIds: Record<number, number>;
+  vlanNames: Record<number, string>;
 }
 
-const parseExcludedVlans = (input: string): number[] => {
-  if (!input.trim()) return [];
-  return input
-    .split(',')
-    .map((p) => parseInt(p.trim(), 10))
-    .filter((n) => !isNaN(n));
-};
-
-const NetboxExportGenerator: React.FC<NetboxExportGeneratorProps> = ({ subnets, originalSubnet }) => {
-  const [vlanIds, setVlanIds] = useState<Record<number, number>>({});
-  const [vlanNames, setVlanNames] = useState<Record<number, string>>({});
+const NetboxExportGenerator: React.FC<NetboxExportGeneratorProps> = ({ subnets, originalSubnet, vlanIds, vlanNames }) => {
   const { toast } = useToast();
-
-  useEffect(() => {
-    const refresh = () => {
-      const startVlanId = parseInt(sessionStorage.getItem('startingVlanId') || '2', 10);
-      const excluded = parseExcludedVlans(sessionStorage.getItem('excludedVlans') || '');
-      if (!isNaN(startVlanId) && startVlanId > 0 && startVlanId <= 4094) {
-        setVlanIds(generateVlanIds(startVlanId, subnets.length, excluded));
-      }
-    };
-    refresh();
-    window.addEventListener('storage', refresh);
-    window.addEventListener('sessionStorageChange', refresh);
-    return () => {
-      window.removeEventListener('storage', refresh);
-      window.removeEventListener('sessionStorageChange', refresh);
-    };
-  }, [subnets.length]);
-
-  const handleVlanNameChange = (index: number, value: string) => {
-    setVlanNames((prev) => {
-      const next = { ...prev };
-      if (value.trim()) next[index] = value.trim();
-      else delete next[index];
-      return next;
-    });
-  };
 
   const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
 
@@ -82,29 +46,22 @@ const NetboxExportGenerator: React.FC<NetboxExportGeneratorProps> = ({ subnets, 
           <Database className="size-5" />
           NetBox CSV Export
         </h3>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button onClick={exportPrefixes} className="gap-2">
             <Download className="size-4" />
-            Prefixes CSV
+            NetBox Prefixes CSV
           </Button>
           <Button onClick={exportVlans} variant="secondary" className="gap-2">
             <Download className="size-4" />
-            VLANs CSV
+            NetBox VLANs CSV
           </Button>
         </div>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Set VLAN IDs and names below, then download CSVs formatted for NetBox bulk import
+        Download the VLAN IDs and names from the table above as CSVs for NetBox bulk import
         (IPAM &gt; Prefixes &gt; Import and IPAM &gt; VLANs &gt; Import).
       </p>
-
-      <SubnetResultTable
-        subnets={subnets}
-        vlanIds={vlanIds}
-        vlanNames={vlanNames}
-        onVlanNameChange={handleVlanNameChange}
-      />
 
       <div className="text-xs text-muted-foreground pt-2 space-y-1">
         <p className="flex items-center gap-1 text-amber-500">

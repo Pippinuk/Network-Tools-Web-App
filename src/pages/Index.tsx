@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Toaster } from "@/components/ui/toaster";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -9,9 +8,8 @@ import Logo from '@/components/Logo';
 import SubnetForm from '@/components/SubnetForm';
 import SubnetResult from '@/components/SubnetResult';
 import Navigation from '@/components/Navigation';
-import NetboxExportGenerator from '@/components/NetboxExportGenerator';
 import { divideSubnet, divideSubnetByMask, divideRange } from '@/lib/subnetUtils';
-import { Network, Github, Server, AlertTriangle, ArrowRight } from 'lucide-react';
+import { Network, Github, AlertTriangle } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
 
 interface SubnetInfo {
@@ -170,22 +168,12 @@ const Index = () => {
           
           {hasCalculated && (
             <>
-              {/* Single Subnet Results Display */}
-              <SubnetResult 
-                subnets={subnets} 
+              <SubnetResult
+                subnets={subnets}
                 originalSubnet={originalSubnet}
                 calculationMethod={calculationMethod}
-              />
-              
-              <div className="flex justify-end">
-                <Button onClick={sendToVossBuilder} className="gap-2">
-                  <Server className="size-4" />
-                  <span>Send subnets to VOSS generator</span>
-                  <ArrowRight className="size-4" />
-                </Button>
-              </div>
-
-              <div className="glass-panel p-6 space-y-4 animate-fade-in" data-config-generator>
+                onSendToVoss={sendToVossBuilder}
+                vlanSettings={(
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                   <div className="space-y-2">
                     <Label htmlFor="startingVlanId" className="text-sm">
@@ -223,12 +211,8 @@ const Index = () => {
                     </p>
                   </div>
                 </div>
-
-                <NetboxExportGenerator
-                  subnets={subnets}
-                  originalSubnet={originalSubnet}
-                />
-              </div>
+                )}
+              />
 
             </>
           )}
