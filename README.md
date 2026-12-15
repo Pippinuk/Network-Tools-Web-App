@@ -1,101 +1,93 @@
 # SwitchCraft
 
-## Project info
+SwitchCraft is a browser-based toolkit for network engineers. Generate network configurations, divide subnets and estimate transfer times without installing specialist desktop software.
 
-**URL**: https://lovable.dev/projects/6b6a5d95-00c2-4822-887a-068fd8cbe7f0
+## Tools
 
-## How can I edit this code?
+### Extreme Networks
+- **VOSS VLAN / I-SID / VRRP:** Generate VLAN and I-SID configurations, including VRRP, VRFs, DHCP relay and Layer 2-only configurations.
+- **VOSS Flex-UNI Ports:** Disable auto-sense, enable Flex-UNI and assign untagged ports to an I-SID. Import CSV entries and group generated commands under switch DNS-name headers.
 
-There are several ways of editing your application.
+### Palo Alto Networks
+- **PAN-OS Security Policies:** Author rules manually or import a CSV, then generate XML, REST API or Terraform output.
+- **PAN-OS Subinterfaces:** Define Layer 3 subinterfaces manually or through CSV, including IPv4/IPv6, ARP, NDP and DDNS settings, with configuration and Terraform output.
 
-**Use Lovable**
+### Network Tools
+- **Subnet Slicer:** Divide subnets by VLAN count, target mask or IP range, with CSV and NetBox-ready export options.
+- **Throughput Calculator:** Estimate transfer times using data size, bandwidth, latency, overhead and TCP window settings.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/6b6a5d95-00c2-4822-887a-068fd8cbe7f0) and start prompting.
+Generated configurations should be reviewed against your device models, software versions and network requirements before use. SwitchCraft generates output; it does not connect to or configure your devices.
 
-Changes made via Lovable will be committed automatically to this repo.
+## Run locally
 
-**Use your preferred IDE**
+### Requirements
+- Node.js 20 or a newer supported LTS release, with npm.
+- Git, if cloning the repository. Alternatively, download and extract the ZIP from GitHub's **Code → Download ZIP** menu.
+- An internet connection for the initial dependency installation.
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Get the source
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+On the GitHub repository page, choose **Code → HTTPS** and copy the repository URL. Replace `<repository-url>` below with that URL:
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+git clone <repository-url> switchcraft
+cd switchcraft
+npm ci
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+If you downloaded a ZIP instead, open a terminal in the extracted folder and run `npm ci` followed by `npm run dev`.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+Open **http://localhost:8080** in your browser. If that port is already in use, use the address printed in the terminal. Keep the terminal running; press **Ctrl+C** to stop the server.
 
-**Use GitHub Codespaces**
+The development server reloads the page as you edit the source files. It listens on network interfaces by default; to restrict it to your own machine, use:
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/6b6a5d95-00c2-4822-887a-068fd8cbe7f0) and click on Share -> Publish.
-
-## Deploy to GitHub Pages
-
-This project is configured to deploy to GitHub Pages at:
-
-```
-https://Pippinuk.github.io/switchcraft
+```sh
+npm run dev -- --host 127.0.0.1
 ```
 
-### Option 1: Automatic deployment with GitHub Actions
+### Pull updates
 
-1. Push these changes to your GitHub repository.
-2. Go to **Settings → Pages** in your repo.
-3. Under **Build and deployment → Source**, select **GitHub Actions** (not **Deploy from a branch**).
-4. The included `.github/workflows/deploy.yml` will build and deploy the site on every push to `main`.
+If you cloned the repository and have no uncommitted local changes, stop the server and run:
 
-### Option 2: Manual deployment from your machine
+```sh
+git pull --ff-only
+npm ci
+npm run dev
+```
 
-1. Install dependencies:
-   ```sh
-   npm install
-   ```
-2. Build the project:
-   ```sh
-   npm run build
-   ```
-3. Deploy the `dist` folder:
-   ```sh
-   npm run deploy
-   ```
+Save or commit your local changes before pulling. ZIP downloads do not support `git pull`; download a fresh ZIP to get updates.
 
-The Pages URL redirects to the configured custom domain, `https://nettools.pjl.org.uk/`. The site uses `HashRouter`, so the VOSS route is `https://nettools.pjl.org.uk/#/voss`.
+## Build and host the static site
 
-## I want to use a custom domain - is that possible?
+Create an optimized production version:
 
-We don't support custom domains (yet). If you want to deploy your project under your own domain then we recommend using Netlify. Visit our docs for more details: [Custom domains](https://docs.lovable.dev/tips-tricks/custom-domain/)
+```sh
+npm run build
+```
+
+The generated website is in **`dist/`**. Serve the contents of this folder with any static web server, such as Nginx, Apache or a static hosting service. Node.js is needed to build the project, not to serve the resulting files. No application server or database is required by the current tools.
+
+To check the production version locally:
+
+```sh
+npm run preview -- --host 127.0.0.1
+```
+
+Open the address printed in the terminal (normally **http://127.0.0.1:4173**). This preview server is for checking the build, not for public production hosting. Do not open `dist/index.html` directly as a local file.
+
+The site uses hash-based navigation, such as `/#/voss-flex-uni`, so a static host does not need special page-routing rewrites.
+
+### GitHub Pages
+
+The included `.github/workflows/deploy.yml` builds and deploys the site when changes are pushed to `main`. In the repository's **Settings → Pages**, select **GitHub Actions** as the deployment source.
+
+If hosting your own copy, replace or remove `public/CNAME`, which currently contains `switchcraft.pjl.org.uk`. Update the site URLs and social-preview image URLs in `index.html` for your own address before building. Relative asset paths support both a GitHub Pages project path and a custom domain.
+
+## CSV handling
+
+CSV imports are read in the browser and held in the current tool's page memory, rather than uploaded to a shared application server. Leaving the tool or refreshing clears its working entries. Original CSV files, downloaded configurations and copied text can still remain on your computer or in clipboard history.
+
+## Technology
+
+React, TypeScript, Vite, Tailwind CSS and shadcn/ui.
