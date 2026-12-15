@@ -1,3 +1,8 @@
+# Throughput initial state
+
+- [x] Hide estimates until a setting changes and clear them again on Reset.
+- [x] Verify input, preset, window-mode and reset behaviour in the browser.
+
 # Throughput Calculator precision
 
 - [x] Add fixed and auto-tuned advertised-window modes with a 4 MiB default and practical presets.

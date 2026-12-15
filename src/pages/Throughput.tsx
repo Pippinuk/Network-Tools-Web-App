@@ -49,6 +49,7 @@ export default function Throughput() {
   const [mss, setMss] = useState('1460');
   const [windowMode, setWindowMode] = useState<WindowMode>('auto');
   const [windowSize, setWindowSize] = useState('4');
+  const [hasInput, setHasInput] = useState(false);
   const { toast } = useToast();
 
   let result: ReturnType<typeof calculateTransfer> | undefined;
@@ -79,11 +80,11 @@ export default function Throughput() {
   const reset = () => {
     setDataSize('100'); setDataUnit('GB'); setBandwidth('1'); setBandwidthUnit('Gbps');
     setLatency('20'); setEfficiency('95'); setPacketLoss('0'); setMss('1460');
-    setWindowMode('auto'); setWindowSize('4');
+    setWindowMode('auto'); setWindowSize('4'); setHasInput(false);
   };
 
   const copy = async () => {
-    if (!result) return;
+    if (!hasInput || !result) return;
     const windowSetting = windowMode === 'auto' ? `Auto-tuned, maximum ${windowSize} MiB` : `Fixed at ${windowSize} MiB`;
     try {
       await navigator.clipboard.writeText([
@@ -120,7 +121,7 @@ export default function Throughput() {
         </section>
 
         <div className="grid gap-6 lg:grid-cols-2 items-start">
-          <section className="glass-panel p-5 sm:p-7 space-y-6" aria-labelledby="settings-heading">
+          <section className="glass-panel p-5 sm:p-7 space-y-6" aria-labelledby="settings-heading" onChange={() => setHasInput(true)}>
             <div className="flex items-center justify-between gap-2">
               <h2 id="settings-heading" className="text-xl font-semibold">Your transfer</h2>
               <Button variant="ghost" size="sm" onClick={reset}><RotateCcw className="size-4 mr-2" />Reset</Button>
@@ -141,7 +142,7 @@ export default function Throughput() {
               </div>
               <p className="text-xs text-muted-foreground">Use the slowest link in the path. Bandwidth is in bits, not bytes.</p>
               <div className="flex flex-wrap gap-2" aria-label="Bandwidth presets">
-                {[{ label: '100 Mbps', value: '100', unit: 'Mbps' }, { label: '1 Gbps', value: '1', unit: 'Gbps' }, { label: '10 Gbps', value: '10', unit: 'Gbps' }].map(preset => <Button key={preset.label} variant="outline" size="sm" onClick={() => { setBandwidth(preset.value); setBandwidthUnit(preset.unit as BandwidthUnit); }}>{preset.label}</Button>)}
+                {[{ label: '100 Mbps', value: '100', unit: 'Mbps' }, { label: '1 Gbps', value: '1', unit: 'Gbps' }, { label: '10 Gbps', value: '10', unit: 'Gbps' }].map(preset => <Button key={preset.label} variant="outline" size="sm" onClick={() => { setHasInput(true); setBandwidth(preset.value); setBandwidthUnit(preset.unit as BandwidthUnit); }}>{preset.label}</Button>)}
               </div>
             </div>
             <div className="space-y-2">
@@ -171,8 +172,8 @@ export default function Throughput() {
                 <div className="space-y-2">
                   <Label>TCP window behaviour</Label>
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label="TCP window mode">
-                    <Button type="button" variant={windowMode === 'auto' ? 'default' : 'outline'} aria-pressed={windowMode === 'auto'} onClick={() => setWindowMode('auto')}>Auto-tuned</Button>
-                    <Button type="button" variant={windowMode === 'fixed' ? 'default' : 'outline'} aria-pressed={windowMode === 'fixed'} onClick={() => setWindowMode('fixed')}>Fixed window</Button>
+                    <Button type="button" variant={windowMode === 'auto' ? 'default' : 'outline'} aria-pressed={windowMode === 'auto'} onClick={() => { setHasInput(true); setWindowMode('auto'); }}>Auto-tuned</Button>
+                    <Button type="button" variant={windowMode === 'fixed' ? 'default' : 'outline'} aria-pressed={windowMode === 'fixed'} onClick={() => { setHasInput(true); setWindowMode('fixed'); }}>Fixed window</Button>
                   </div>
                   <p className="text-xs text-muted-foreground">Auto-tuned uses the smaller of the required window and your maximum. Fixed always uses the value below.</p>
                 </div>
@@ -180,10 +181,10 @@ export default function Throughput() {
                   <Label htmlFor="transfer-window">{windowMode === 'auto' ? 'Maximum advertised window (MiB)' : 'Advertised TCP window (MiB)'}</Label>
                   <Input id="transfer-window" type="number" min="0" max={MAX_WINDOW_MIB} step="any" value={windowSize} onChange={e => setWindowSize(e.target.value)} />
                   <div className="flex flex-wrap gap-2" role="group" aria-label="TCP window presets">
-                    {windowPresets.map(preset => <Button key={preset.label} type="button" variant={Number(windowSize) === preset.value ? 'secondary' : 'outline'} size="sm" aria-pressed={Number(windowSize) === preset.value} onClick={() => setWindowSize(String(preset.value))}>{preset.label}</Button>)}
+                    {windowPresets.map(preset => <Button key={preset.label} type="button" variant={Number(windowSize) === preset.value ? 'secondary' : 'outline'} size="sm" aria-pressed={Number(windowSize) === preset.value} onClick={() => { setHasInput(true); setWindowSize(String(preset.value)); }}>{preset.label}</Button>)}
                   </div>
                   <p className="text-xs text-muted-foreground">This is the advertised window, not the operating-system buffer. Maximum 1 GiB; 1 MiB = 1,048,576 bytes.</p>
-                  {result && <p className="text-xs font-medium" data-testid="window-guidance">Required for this path (BDP): {formatWindowSize(result.requiredWindowMiB)}. Window in use: {formatWindowSize(result.effectiveWindowMiB)}.</p>}
+                  {hasInput && result && <p className="text-xs font-medium" data-testid="window-guidance">Required for this path (BDP): {formatWindowSize(result.requiredWindowMiB)}. Window in use: {formatWindowSize(result.effectiveWindowMiB)}.</p>}
                 </div>
               </div>
             </details>
@@ -192,7 +193,7 @@ export default function Throughput() {
           <section className="space-y-4" aria-labelledby="estimate-heading">
             <div className="glass-panel p-5 sm:p-7 border-primary/20">
               <div className="flex items-center gap-2 text-primary"><Clock className="size-5" /><h2 id="estimate-heading" className="font-semibold">Estimated transfer time</h2></div>
-              {result ? <>
+              {hasInput && result ? <>
                 <div role="status" aria-live="polite" aria-atomic="true" className="my-6">
                   <p className="text-4xl sm:text-5xl font-bold tracking-tight break-words" data-testid="estimated-time">{formatDuration(result.estimatedSeconds)}</p>
                   <p className="mt-3 text-sm text-muted-foreground">For {dataSize} {dataUnit} over {bandwidth} {bandwidthUnit}, using one TCP stream</p>
@@ -221,7 +222,7 @@ export default function Throughput() {
                   </dl>
                 </details>
                 <Button className="w-full gap-2" onClick={copy}><Copy className="size-4" />Copy estimate</Button>
-              </> : <p role="alert" className="my-6 text-destructive">{error} {advancedInvalid && 'Check Advanced settings below Your transfer.'}</p>}
+              </> : hasInput ? <p role="alert" className="my-6 text-destructive">{error} {advancedInvalid && 'Check Advanced settings below Your transfer.'}</p> : <p className="my-6 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground" data-testid="estimate-placeholder">Change any value to see your estimate.</p>}
             </div>
             <div className="rounded-xl border bg-background/70 p-5 text-sm">
               <h3 className="font-semibold flex items-center gap-2"><Info className="size-4 text-primary" />An estimate, not a speed test</h3>
