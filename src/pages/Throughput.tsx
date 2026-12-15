@@ -44,7 +44,7 @@ export default function Throughput() {
   const [bandwidth, setBandwidth] = useState('1');
   const [bandwidthUnit, setBandwidthUnit] = useState<BandwidthUnit>('Gbps');
   const [latency, setLatency] = useState('20');
-  const [efficiency, setEfficiency] = useState('95');
+  const [efficiency, setEfficiency] = useState('90');
   const [packetLoss, setPacketLoss] = useState('0');
   const [mss, setMss] = useState('1460');
   const [windowMode, setWindowMode] = useState<WindowMode>('auto');
@@ -79,7 +79,7 @@ export default function Throughput() {
 
   const reset = () => {
     setDataSize('100'); setDataUnit('GB'); setBandwidth('1'); setBandwidthUnit('Gbps');
-    setLatency('20'); setEfficiency('95'); setPacketLoss('0'); setMss('1460');
+    setLatency('20'); setEfficiency('90'); setPacketLoss('0'); setMss('1460');
     setWindowMode('auto'); setWindowSize('4'); setHasInput(false);
   };
 
@@ -156,7 +156,7 @@ export default function Throughput() {
                 <div className="space-y-2">
                   <Label htmlFor="transfer-efficiency">Usable link bandwidth (%)</Label>
                   <Input id="transfer-efficiency" type="number" min="0" max="100" step="any" value={efficiency} onChange={e => setEfficiency(e.target.value)} />
-                  <p className="text-xs text-muted-foreground">95% is a planning assumption for protocol overhead, not a measured value. Lower it for a VPN, tunnel or shared traffic; use 100% for a theoretical link.</p>
+                  <p className="text-xs text-muted-foreground">90% is a planning assumption for protocol overhead and shared traffic, not a measured value. Lower it for a VPN, tunnel or shared traffic; use 100% for a theoretical link.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="transfer-loss">Average packet loss (%)</Label>
