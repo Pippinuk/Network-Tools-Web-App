@@ -13,6 +13,32 @@ import {
 import Logo from '@/components/Logo';
 import { Link } from 'react-router-dom';
 
+const groups = [
+  {
+    title: 'Extreme Networks',
+    tools: [
+      { to: '/voss', label: 'VOSS VLAN / I-SID / VRRP', icon: Server },
+      { to: '/voss-flex-uni', label: 'VOSS Flex-UNI Ports', icon: Plug },
+    ],
+  },
+  {
+    title: 'Palo Alto Networks',
+    tools: [
+      { to: '/panos', label: 'PAN-OS Security Policies', icon: Shield },
+      { to: '/panos-interfaces', label: 'PAN-OS Subinterfaces', icon: Cable },
+    ],
+  },
+  {
+    title: 'Network Tools',
+    tools: [
+      { to: '/subnet', label: 'Subnet Slicer', icon: Network },
+      { to: '/throughput', label: 'Throughput Calculator', icon: Gauge },
+    ],
+  },
+];
+
+const linkClass = 'flex items-center gap-3 rounded-md p-3 text-sm font-medium hover:bg-accent';
+
 const Navigation = () => {
   const [open, setOpen] = useState(false);
 
@@ -25,7 +51,7 @@ const Navigation = () => {
             <span className="sr-only">Open menu</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="w-[250px] sm:w-[300px]">
+        <SheetContent side="left" className="w-[250px] sm:w-[300px] overflow-y-auto">
           <SheetHeader className="mb-6">
             <SheetTitle>
               <Logo iconClassName="size-5" textClassName="text-lg" />
@@ -34,64 +60,27 @@ const Navigation = () => {
               Choose which tool you want to use
             </SheetDescription>
           </SheetHeader>
-          <div className="flex flex-col gap-4">
-            <Link
-              to="/"
-              className="flex items-center gap-3 rounded-md p-3 text-sm font-medium hover:bg-accent"
-              onClick={() => setOpen(false)}
-            >
+          <nav className="flex flex-col gap-5">
+            <Link to="/" className={linkClass} onClick={() => setOpen(false)}>
               <Home className="size-5" />
               <span>Home</span>
             </Link>
-            <Link 
-              to="/subnet" 
-              className="flex items-center gap-3 rounded-md p-3 text-sm font-medium hover:bg-accent"
-              onClick={() => setOpen(false)}
-            >
-              <Network className="size-5" />
-              <span>Subnet Slicer</span>
-            </Link>
-            <Link
-              to="/voss"
-              className="flex items-center gap-3 rounded-md p-3 text-sm font-medium hover:bg-accent"
-              onClick={() => setOpen(false)}
-            >
-              <Server className="size-5" />
-              <span>VOSS VLAN / I-SID / VRRP</span>
-            </Link>
-            <Link
-              to="/voss-flex-uni"
-              className="flex items-center gap-3 rounded-md p-3 text-sm font-medium hover:bg-accent"
-              onClick={() => setOpen(false)}
-            >
-              <Plug className="size-5" />
-              <span>VOSS Flex-UNI Ports</span>
-            </Link>
-            <Link
-              to="/panos"
-              className="flex items-center gap-3 rounded-md p-3 text-sm font-medium hover:bg-accent"
-              onClick={() => setOpen(false)}
-            >
-              <Shield className="size-5" />
-              <span>PAN-OS Security Policies</span>
-            </Link>
-            <Link
-              to="/panos-interfaces"
-              className="flex items-center gap-3 rounded-md p-3 text-sm font-medium hover:bg-accent"
-              onClick={() => setOpen(false)}
-            >
-              <Cable className="size-5" />
-              <span>PAN-OS Subinterfaces</span>
-            </Link>
-            <Link
-              to="/throughput"
-              className="flex items-center gap-3 rounded-md p-3 text-sm font-medium hover:bg-accent"
-              onClick={() => setOpen(false)}
-            >
-              <Gauge className="size-5" />
-              <span>Throughput Calculator</span>
-            </Link>
-          </div>
+            {groups.map((group) => (
+              <div key={group.title} role="group" aria-label={group.title}>
+                <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {group.title}
+                </p>
+                <div className="flex flex-col gap-1">
+                  {group.tools.map(({ to, label, icon: Icon }) => (
+                    <Link key={to} to={to} className={linkClass} onClick={() => setOpen(false)}>
+                      <Icon className="size-5" />
+                      <span>{label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </nav>
         </SheetContent>
       </Sheet>
     </div>

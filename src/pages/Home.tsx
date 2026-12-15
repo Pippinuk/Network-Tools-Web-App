@@ -12,6 +12,7 @@ const Home = () => {
   const tools = [
     {
       id: 'subnet',
+      group: 'Network Tools',
       title: 'Subnet Slicer',
       description: 'Divide IP subnets by VLAN count, target mask, or IP range. Export results as NetBox-ready CSV.',
       icon: Network,
@@ -20,6 +21,7 @@ const Home = () => {
     },
     {
       id: 'voss',
+      group: 'Extreme Networks',
       title: 'VOSS VLAN / I-SID / VRRP',
       description: 'Generate Extreme Networks VOSS configurations with VLANs, I-SIDs, and VRRP cluster settings.',
       icon: Server,
@@ -28,6 +30,7 @@ const Home = () => {
     },
     {
       id: 'voss-flex-uni',
+      group: 'Extreme Networks',
       title: 'VOSS Flex-UNI Ports',
       description: 'Turn off auto-sense, enable Flex-UNI and map untagged ports to an I-SID, as ready-to-paste CLI commands.',
       icon: Plug,
@@ -36,6 +39,7 @@ const Home = () => {
     },
     {
       id: 'panos',
+      group: 'Palo Alto Networks',
       title: 'PAN-OS Security Policies',
       description: 'Create App-ID based rules or upload a CSV and generate Panorama or firewall API, XML, REST, or Terraform commands.',
       icon: Shield,
@@ -44,6 +48,7 @@ const Home = () => {
     },
     {
       id: 'panos-interfaces',
+      group: 'Palo Alto Networks',
       title: 'PAN-OS Subinterfaces',
       description: 'Describe the subinterfaces you need, in the form or from a CSV, and get the config or Terraform to create them.',
       icon: Cable,
@@ -52,6 +57,7 @@ const Home = () => {
     },
     {
       id: 'throughput',
+      group: 'Network Tools',
       title: 'Throughput Calculator',
       description: 'Estimate data transfer times from size, bandwidth and latency, with adjustable overhead and TCP window settings.',
       icon: Gauge,
@@ -59,6 +65,11 @@ const Home = () => {
       color: 'bg-primary/10 text-primary',
     },
   ];
+
+  const groups = ['Extreme Networks', 'Palo Alto Networks', 'Network Tools'].map((title) => ({
+    title,
+    tools: tools.filter((tool) => tool.group === title),
+  }));
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 flex flex-col theme-transition">
@@ -93,28 +104,37 @@ const Home = () => {
             Choose a tool to get started
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {tools.map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <button
-                  key={tool.id}
-                  onClick={() => navigate(tool.path)}
-                  className="group text-left glass-panel p-6 rounded-2xl transition-all duration-200 hover:shadow-lg hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-                >
-                  <div className="flex items-start justify-between mb-4">
-                    <div className={`p-3 rounded-xl ${tool.color}`}>
-                      <Icon className="size-7" />
-                    </div>
-                    <ArrowRight className="size-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
-                  </div>
-                  <h3 className="text-xl font-semibold mb-2">{tool.title}</h3>
-                  <p className="text-muted-foreground leading-relaxed">
-                    {tool.description}
-                  </p>
-                </button>
-              );
-            })}
+          <div className="space-y-10">
+            {groups.map((group) => (
+              <section key={group.title} aria-label={group.title}>
+                <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  {group.title}
+                </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {group.tools.map((tool) => {
+                  const Icon = tool.icon;
+                  return (
+                    <button
+                      key={tool.id}
+                      onClick={() => navigate(tool.path)}
+                      className="group text-left glass-panel p-6 rounded-2xl transition-all duration-200 hover:shadow-lg hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+                    >
+                      <div className="flex items-start justify-between mb-4">
+                        <div className={`p-3 rounded-xl ${tool.color}`}>
+                          <Icon className="size-7" />
+                        </div>
+                        <ArrowRight className="size-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
+                      </div>
+                      <h4 className="text-xl font-semibold mb-2">{tool.title}</h4>
+                      <p className="text-muted-foreground leading-relaxed">
+                        {tool.description}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+              </section>
+            ))}
           </div>
 
           <div className="mt-12 text-center">
