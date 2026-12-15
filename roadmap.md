@@ -1,3 +1,9 @@
+# Throughput Calculator precision
+
+- [x] Add fixed and auto-tuned advertised-window modes with a 4 MiB default and practical presets.
+- [x] Model link, window and Mathis packet-loss limits with visible bottleneck and BDP results.
+- [x] Verify calculations, presets, validation, copy output and desktop/mobile behaviour.
+
 # PAN-OS subinterface extensions
 
 - [x] Add ARP, NDP and DDNS fields with shared UI/CSV validation and output.

@@ -14,7 +14,7 @@ SwitchCraft is a browser-based toolkit for network engineers. Generate network c
 
 ### Network Tools
 - **Subnet Slicer:** Divide subnets by VLAN count, target mask or IP range, with CSV and NetBox-ready export options.
-- **Throughput Calculator:** Estimate transfer times using data size, bandwidth, latency, overhead and TCP window settings.
+- **Throughput Calculator:** Estimate single-stream transfer times using data size, bandwidth, latency, overhead, packet loss and fixed or auto-tuned TCP windows, with bottleneck and bandwidth-delay-product results.
 
 Generated configurations should be reviewed against your device models, software versions and network requirements before use. SwitchCraft generates output; it does not connect to or configure your devices.
 

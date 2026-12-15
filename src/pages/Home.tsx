@@ -59,7 +59,7 @@ const Home = () => {
       id: 'throughput',
       group: 'Network Tools',
       title: 'Throughput Calculator',
-      description: 'Estimate data transfer times from size, bandwidth and latency, with adjustable overhead and TCP window settings.',
+      description: 'Estimate transfer times with latency, packet loss and TCP window settings, and see which factor limits throughput.',
       icon: Gauge,
       path: '/throughput',
       color: 'bg-primary/10 text-primary',
