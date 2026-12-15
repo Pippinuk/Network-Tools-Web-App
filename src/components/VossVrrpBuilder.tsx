@@ -71,6 +71,8 @@ const defaultVrrp: VrrpOptions = {
   dhcpServers: ['', '', ''],
   masterMode: 'first',
   firstMasterSwitch: 1,
+  oddMasterSwitch: 2,
+  evenMasterSwitch: 1,
   defaultVrf: DEFAULT_VRF,
 };
 
@@ -156,9 +158,9 @@ const VossVrrpBuilder: React.FC = () => {
     () =>
       rows.map(
         (row, index) =>
-          row.masterSwitch ?? computeMasterSwitch(row.vlanId, index, vrrp.switchCount, masterMode, vrrp.firstMasterSwitch)
+          row.masterSwitch ?? computeMasterSwitch(row.vlanId, index, vrrp.switchCount, masterMode, vrrp.firstMasterSwitch, vrrp)
       ),
-    [rows, vrrp.switchCount, masterMode, vrrp.firstMasterSwitch]
+    [rows, vrrp, masterMode]
   );
 
   const options: VrrpOptions = useMemo(
@@ -481,7 +483,12 @@ const VossVrrpBuilder: React.FC = () => {
                 value={vrrp.switchCount}
                 onChange={(e) => {
                   const switchCount = parseInt(e.target.value, 10) || 1;
-                  setVrrp({ ...vrrp, switchCount, firstMasterSwitch: (vrrp.firstMasterSwitch ?? 1) <= switchCount ? vrrp.firstMasterSwitch : 1 });
+                  setVrrp({
+                    ...vrrp, switchCount,
+                    firstMasterSwitch: (vrrp.firstMasterSwitch ?? 1) <= switchCount ? vrrp.firstMasterSwitch : 1,
+                    oddMasterSwitch: (vrrp.oddMasterSwitch ?? 2) <= switchCount ? vrrp.oddMasterSwitch : Math.min(2, Math.max(1, switchCount)),
+                    evenMasterSwitch: (vrrp.evenMasterSwitch ?? 1) <= switchCount ? vrrp.evenMasterSwitch : 1,
+                  });
                 }}
               />
             </div>
@@ -645,6 +652,35 @@ const VossVrrpBuilder: React.FC = () => {
                 </div>
                 <p className="text-xs text-muted-foreground">
                   The first VLAN in the table starts on this switch; subsequent VLANs cycle through the cluster and wrap back to switch 1. Per-VLAN overrides still take precedence.
+                </p>
+              </div>
+            )}
+            {masterMode === 'parity' && vrrp.switchCount > 1 && (
+              <div className="space-y-3">
+                {([
+                  { key: 'oddMasterSwitch', label: 'Master for odd VLAN IDs', fallback: 2 },
+                  { key: 'evenMasterSwitch', label: 'Master for even VLAN IDs', fallback: 1 },
+                ] as const).map(({ key, label, fallback }) => (
+                  <div key={key} role="group" aria-label={label} className="space-y-2">
+                    <p className="text-sm font-medium">{label}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {Array.from({ length: vrrp.switchCount }, (_, i) => i + 1).map((sw) => (
+                        <Button
+                          key={sw}
+                          type="button"
+                          size="sm"
+                          variant={(vrrp[key] ?? fallback) === sw ? 'default' : 'outline'}
+                          aria-pressed={(vrrp[key] ?? fallback) === sw}
+                          onClick={() => setVrrp({ ...vrrp, [key]: sw })}
+                        >
+                          Switch {sw}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground">
+                  Uses the VLAN ID, not its position in the table. Per-VLAN overrides still take precedence.
                 </p>
               </div>
             )}

@@ -14,3 +14,8 @@
 
 - [x] Add a first-master choice shared by table and CLI round-robin allocation.
 - [x] Verify allocation, priorities, overrides and cluster-size changes with tests and browser checks.
+
+# VRRP odd/even masters
+
+- [x] Add independent odd/even master choices shared by table and CLI.
+- [x] Verify VLAN-ID parity, priorities, overrides and cluster-size changes.

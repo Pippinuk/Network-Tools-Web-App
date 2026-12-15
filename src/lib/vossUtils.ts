@@ -84,15 +84,19 @@ export const computeMasterSwitch = (
   index: number,
   switchCount: number,
   mode: MasterMode,
-  firstMasterSwitch = 1
+  firstMasterSwitch = 1,
+  parityMasters: { oddMasterSwitch?: number; evenMasterSwitch?: number } = {}
 ): number => {
   const count = Math.max(1, switchCount);
   const first = isValidMasterSwitch(firstMasterSwitch, count) ? firstMasterSwitch : 1;
   switch (mode) {
     case 'alternate':
       return ((index + first - 1) % count) + 1;
-    case 'parity':
-      return (vlanId % 2 === 0 ? 1 : Math.min(2, count)) as number;
+    case 'parity': {
+      const odd = isValidMasterSwitch(parityMasters.oddMasterSwitch, count) ? parityMasters.oddMasterSwitch : Math.min(2, count);
+      const even = isValidMasterSwitch(parityMasters.evenMasterSwitch, count) ? parityMasters.evenMasterSwitch : 1;
+      return vlanId % 2 === 0 ? even : odd;
+    }
     case 'first':
     default:
       return 1;
@@ -118,6 +122,8 @@ export interface VrrpOptions {
   vrid?: VridOptions;
   masterMode?: MasterMode;
   firstMasterSwitch?: number;
+  oddMasterSwitch?: number;
+  evenMasterSwitch?: number;
   layer2Only?: boolean;
   defaultVrf?: string;
   dhcpEnabled?: boolean;
@@ -488,7 +494,7 @@ export const generateVossVrrpConfig = (rows: VlanRow[], vrrp: VrrpOptions): stri
       const vrid = row.vrid ?? computeVrid(row.vlanId, rowIndex, vrrp.vrid ?? defaultVridOptions);
       const addr = getSubnetAddressing(row.subnet, vrrp.useFirstIps, switchCount);
       const interfaceIp = addr.switchIps[s];
-      const master = row.masterSwitch ?? computeMasterSwitch(row.vlanId, rowIndex, switchCount, vrrp.masterMode ?? 'first', vrrp.firstMasterSwitch);
+      const master = row.masterSwitch ?? computeMasterSwitch(row.vlanId, rowIndex, switchCount, vrrp.masterMode ?? 'first', vrrp.firstMasterSwitch, vrrp);
       const masterIndex = Math.min(Math.max(master, 1), switchCount) - 1;
       const distance = (s - masterIndex + switchCount) % switchCount;
       const priority = Math.max(1, vrrp.priority - distance * 20);

@@ -36,6 +36,40 @@ describe('VRRP first master switch', () => {
   });
 });
 
+describe('VRRP odd/even master switches', () => {
+  test('defaults remain even on 1 and odd on 2, with independently selectable masters', () => {
+    const ids = [105, 100, 103, 108];
+    expect(ids.map((id, i) => computeMasterSwitch(id, i, 2, 'parity'))).toEqual([2, 1, 2, 1]);
+    expect(ids.map((id, i) => computeMasterSwitch(id, i, 2, 'parity', 1, { oddMasterSwitch: 1, evenMasterSwitch: 2 }))).toEqual([1, 2, 1, 2]);
+    expect(ids.map((id, i) => computeMasterSwitch(id, i, 4, 'parity', 1, { oddMasterSwitch: 3, evenMasterSwitch: 4 }))).toEqual([3, 4, 3, 4]);
+  });
+
+  test('same-switch choices are valid and unavailable choices fall back safely', () => {
+    expect([100, 101].map((id, i) => computeMasterSwitch(id, i, 2, 'parity', 1, { oddMasterSwitch: 1, evenMasterSwitch: 1 }))).toEqual([1, 1]);
+    expect([100, 101].map((id, i) => computeMasterSwitch(id, i, 2, 'parity', 1, { oddMasterSwitch: 3, evenMasterSwitch: 4 }))).toEqual([1, 2]);
+    expect([100, 101].map((id, i) => computeMasterSwitch(id, i, 1, 'parity', 1, { oddMasterSwitch: 2, evenMasterSwitch: 2 }))).toEqual([1, 1]);
+  });
+
+  test('parity choices do not change round-robin or unsplit allocation', () => {
+    const parity = { oddMasterSwitch: 3, evenMasterSwitch: 4 };
+    expect([100, 101].map((id, i) => computeMasterSwitch(id, i, 4, 'alternate', 2, parity))).toEqual([2, 3]);
+    expect(computeMasterSwitch(101, 0, 4, 'first', 2, parity)).toBe(1);
+  });
+
+  test('CSV overrides win while CLI priorities follow odd/even choices for other VLANs', () => {
+    const parsed = parseVlanCsv('vlan_id,vlan_name,subnet,isid,master_switch\n105,Odd,10.10.5.0/24,10105,\n100,Even,10.10.0.0/24,10100,\n103,Override,10.10.3.0/24,10103,2\n108,Even,10.10.8.0/24,10108,', isid);
+    expect(parsed.errors).toEqual([]);
+    const config = generateVossVrrpConfig(parsed.rows, { ...options, masterMode: 'parity', oddMasterSwitch: 1, evenMasterSwitch: 2 });
+    const blocks = config.split(/# SWITCH \d of 2/).slice(1);
+    for (const [s, priorities] of [[0, [200, 180, 180, 180]], [1, [180, 200, 200, 200]]]) {
+      for (let i = 0; i < parsed.rows.length; i++) {
+        expect(blocks[s]).toContain(`VRID ${parsed.rows[i].vlanId} - master: switch ${[1, 2, 2, 2][i]}`);
+        expect(blocks[s]).toContain(`ip vrrp ${parsed.rows[i].vlanId} priority ${priorities[i]}`);
+      }
+    }
+  });
+});
+
 describe('VOSS routing tables', () => {
   test('UTF-7 vlan+AF8-id headers and encoded row values import correctly', () => {
     const csv = 'vlan+AF8-id,vlan+AF8-name,subnet,isid,master+AF8-switch,dhcp+AF8-enabled,dhcp+AF8-server+AF8-1,vrf\n2100,Data+AF8-Net,10.21.0.0/24,12100,1,yes,10.1.1.10,Corp+AF8-VRF\n2200,Voice,10.22.0.0/24,12200,2,no,,GlobalRouter\n2300,Wireless,10.23.0.0/24,12300,,no,,Guest';
