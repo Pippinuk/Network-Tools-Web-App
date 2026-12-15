@@ -10,3 +10,4 @@
 
 - Keep native PAN-OS subinterface Terraform generation in `src/lib/panosInterfaceTerraform.ts`; use per-interface virtual-router attachments, group shared zone/logical-router memberships, warn to import/merge existing objects, and provide separate direct-firewall vsys assignment commands because the provider only imports vsys through template locations.
 - Keep VOSS Flex-UNI port parsing, validation and command generation in `src/lib/vossFlexUniUtils.ts`; each entry pairs a port list with one I-SID and every action is an independent toggle, so the page only renders drafts and never builds commands itself.
+- Flex-UNI CSV imports validate atomically through the shared helpers; group DNS names case-insensitively in first-seen order and scope port conflicts per switch. Switch names appear only as `#` headers, keeping device identity out of CLI commands.

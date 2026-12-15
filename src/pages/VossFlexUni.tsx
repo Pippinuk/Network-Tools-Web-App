@@ -10,7 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { downloadFile } from '@/lib/exportUtils';
-import { FlexUniDraft, FlexUniOptions, defaultFlexUniOptions, generateFlexUniConfig, validateFlexUni } from '@/lib/vossFlexUniUtils';
+import { FlexUniDraft, FlexUniOptions, defaultFlexUniOptions, generateFlexUniConfig, generateFlexUniCsvTemplate, parseFlexUniCsv, validateFlexUni } from '@/lib/vossFlexUniUtils';
 
 const ACTIONS: { key: keyof FlexUniOptions; label: string; hint: string }[] = [
   { key: 'disableAutoSense', label: 'Disable auto-sense', hint: 'no auto-sense enable' },
@@ -23,13 +23,25 @@ const ACTIONS: { key: keyof FlexUniOptions; label: string; hint: string }[] = [
 export default function VossFlexUni() {
   const [rows, setRows] = useState<FlexUniDraft[]>([{ ports: '', isid: '' }]);
   const [options, setOptions] = useState<FlexUniOptions>(defaultFlexUniOptions);
+  const [csvErrors, setCsvErrors] = useState<string[]>([]);
   const { toast } = useToast();
 
-  const untouched = rows.every(row => !row.ports.trim() && !row.isid.trim());
+  const untouched = rows.every(row => !row.ports.trim() && !row.isid.trim() && !row.switchName?.trim());
   const errors = untouched ? [] : validateFlexUni(rows, options);
   const config = !untouched && !errors.length ? generateFlexUniConfig(rows, options) : '';
 
   const update = (index: number, patch: Partial<FlexUniDraft>) => setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const importCsv = async (file: File) => {
+    try {
+      const result = parseFlexUniCsv(await file.text(), options);
+      setCsvErrors(result.errors);
+      if (result.errors.length) return;
+      setRows(result.rows);
+      toast({ title: 'CSV imported', description: `${result.rows.length} entries loaded. Commands are grouped by switch name.` });
+    } catch {
+      setCsvErrors(['Could not read the CSV. Please choose the file again.']);
+    }
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(config);
@@ -52,9 +64,27 @@ export default function VossFlexUni() {
         <div className="grid gap-6 lg:grid-cols-2 items-start">
           <section className="glass-panel p-5 sm:p-7 space-y-6" aria-labelledby="ports-heading">
             <h2 id="ports-heading" className="text-xl font-semibold flex items-center gap-2"><Plug className="size-5" />Ports and I-SIDs</h2>
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" className="gap-2" onClick={() => downloadFile(generateFlexUniCsvTemplate(), 'voss-flex-uni-template.csv', 'text/csv')}><Download className="size-4" />Download CSV template</Button>
+              </div>
+              <Label htmlFor="flex-uni-csv">Upload CSV</Label>
+              <Input id="flex-uni-csv" type="file" accept=".csv,text/csv" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void importCsv(file); }} />
+              <p className="text-xs text-muted-foreground">Use switch_name, ports and isid columns. Put comma-separated ports in double quotes. A successful upload replaces the entries below; the switches are grouped in the order they first appear.</p>
+              {csvErrors.length > 0 && (
+                <div role="alert" className="text-sm text-destructive space-y-2">
+                  <p>CSV not imported. Your current entries are unchanged. Please fix these issues and upload again:</p>
+                  <ul className="list-disc pl-5 space-y-1">{csvErrors.map((error, index) => <li key={index}>{error}</li>)}</ul>
+                </div>
+              )}
+            </div>
             <div className="space-y-4">
               {rows.map((row, index) => (
-                <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+                <div key={index} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 items-end">
+                  <div className="space-y-2 col-span-3">
+                    <Label htmlFor={`switch-${index}`}>Switch DNS name (optional){rows.length > 1 ? ` (entry ${index + 1})` : ''}</Label>
+                    <Input id={`switch-${index}`} className="font-mono" placeholder="e.g. switch-a.example.com" value={row.switchName ?? ''} onChange={e => update(index, { switchName: e.target.value })} />
+                  </div>
                   <div className="space-y-2">
                     <Label htmlFor={`ports-${index}`}>Ports{rows.length > 1 ? ` (entry ${index + 1})` : ''}</Label>
                     <Input id={`ports-${index}`} className="font-mono" placeholder="e.g. 1/1, 1/3-1/5" value={row.ports} onChange={e => update(index, { ports: e.target.value })} />
@@ -68,7 +98,7 @@ export default function VossFlexUni() {
                   </Button>
                 </div>
               ))}
-              <p className="text-xs text-muted-foreground">Separate several ports with commas, or use a range. Add another entry for ports that belong to a different I-SID.</p>
+              <p className="text-xs text-muted-foreground">Separate several ports with commas, or use a range. Add another entry for a different I-SID or switch. Switch names are comment headers only — never CLI commands. Names are required in the CSV; leave blank for an unnamed manual configuration.</p>
               <Button variant="outline" size="sm" className="gap-2" onClick={() => setRows([...rows, { ports: '', isid: '' }])}><Plus className="size-4" />Add another I-SID</Button>
             </div>
 
