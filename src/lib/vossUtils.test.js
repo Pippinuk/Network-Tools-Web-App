@@ -1,9 +1,40 @@
 import { describe, expect, test } from 'bun:test';
-import { CSV_TEMPLATE, DEFAULT_VRF, parseMltIds, parseVlanCsv, resolveVrf, rowsToCsv, validateRows, generateVossVrrpConfig } from './vossUtils';
+import { CSV_TEMPLATE, DEFAULT_VRF, computeMasterSwitch, parseMltIds, parseVlanCsv, resolveVrf, rowsToCsv, validateRows, generateVossVrrpConfig } from './vossUtils';
 
 const isid = { mode: 'offset', base: 10000, prefix: 1 };
 const row = { vlanId: 100, name: 'Data', subnet: '10.10.100.0/24', isid: 10100 };
 const options = { useFirstIps: true, switchCount: 2, priority: 200, backupMaster: true, memberPorts: '', dhcpEnabled: true, dhcpServers: ['10.1.1.10'] };
+
+describe('VRRP first master switch', () => {
+  test('round-robin defaults to switch 1 and can start on switch 2', () => {
+    const vlans = [100, 101, 105, 110];
+    expect(vlans.map((id, i) => computeMasterSwitch(id, i, 2, 'alternate'))).toEqual([1, 2, 1, 2]);
+    expect(vlans.map((id, i) => computeMasterSwitch(id, i, 2, 'alternate', 2))).toEqual([2, 1, 2, 1]);
+  });
+
+  test('cycles through larger clusters and falls back when the first switch is unavailable', () => {
+    expect([0, 1, 2, 3, 4].map(i => computeMasterSwitch(100 + i, i, 4, 'alternate', 3))).toEqual([3, 4, 1, 2, 3]);
+    expect([0, 1, 2].map(i => computeMasterSwitch(100 + i, i, 2, 'alternate', 3))).toEqual([1, 2, 1]);
+    expect(computeMasterSwitch(100, 0, 1, 'alternate', 2)).toBe(1);
+  });
+
+  test('starting switch does not alter unsplit or odd/even allocation', () => {
+    expect(computeMasterSwitch(100, 0, 2, 'first', 2)).toBe(1);
+    expect([100, 101].map((id, i) => computeMasterSwitch(id, i, 2, 'parity', 2))).toEqual([1, 2]);
+  });
+
+  test('CLI master headers and priorities follow the chosen start while overrides win', () => {
+    const rows = [row, { ...row, vlanId: 101 }, { ...row, vlanId: 102, masterSwitch: 1 }, { ...row, vlanId: 103 }];
+    const config = generateVossVrrpConfig(rows, { ...options, masterMode: 'alternate', firstMasterSwitch: 2 });
+    const blocks = config.split(/# SWITCH \d of 2/).slice(1);
+    for (const [switchIndex, priorities] of [[0, [180, 200, 200, 200]], [1, [200, 180, 180, 180]]]) {
+      for (let i = 0; i < rows.length; i++) {
+        expect(blocks[switchIndex]).toContain(`VRID ${100 + i} - master: switch ${[2, 1, 1, 1][i]}`);
+        expect(blocks[switchIndex]).toContain(`ip vrrp ${100 + i} priority ${priorities[i]}`);
+      }
+    }
+  });
+});
 
 describe('VOSS routing tables', () => {
   test('UTF-7 vlan+AF8-id headers and encoded row values import correctly', () => {

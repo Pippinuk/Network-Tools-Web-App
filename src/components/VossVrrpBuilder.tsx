@@ -70,6 +70,7 @@ const defaultVrrp: VrrpOptions = {
   dhcpEnabled: false,
   dhcpServers: ['', '', ''],
   masterMode: 'first',
+  firstMasterSwitch: 1,
   defaultVrf: DEFAULT_VRF,
 };
 
@@ -155,9 +156,9 @@ const VossVrrpBuilder: React.FC = () => {
     () =>
       rows.map(
         (row, index) =>
-          row.masterSwitch ?? computeMasterSwitch(row.vlanId, index, vrrp.switchCount, masterMode)
+          row.masterSwitch ?? computeMasterSwitch(row.vlanId, index, vrrp.switchCount, masterMode, vrrp.firstMasterSwitch)
       ),
-    [rows, vrrp.switchCount, masterMode]
+    [rows, vrrp.switchCount, masterMode, vrrp.firstMasterSwitch]
   );
 
   const options: VrrpOptions = useMemo(
@@ -478,7 +479,10 @@ const VossVrrpBuilder: React.FC = () => {
                 min={1}
                 max={4}
                 value={vrrp.switchCount}
-                onChange={(e) => setVrrp({ ...vrrp, switchCount: parseInt(e.target.value, 10) || 1 })}
+                onChange={(e) => {
+                  const switchCount = parseInt(e.target.value, 10) || 1;
+                  setVrrp({ ...vrrp, switchCount, firstMasterSwitch: (vrrp.firstMasterSwitch ?? 1) <= switchCount ? vrrp.firstMasterSwitch : 1 });
+                }}
               />
             </div>
             <div className="space-y-2">
@@ -620,6 +624,28 @@ const VossVrrpBuilder: React.FC = () => {
                     {masterModeLabels[m]}
                   </Button>
                 ))}
+              </div>
+            )}
+            {masterMode === 'alternate' && vrrp.switchCount > 1 && (
+              <div role="group" aria-label="First master switch" className="space-y-2">
+                <p className="text-sm font-medium">First master switch</p>
+                <div className="flex flex-wrap gap-2">
+                  {Array.from({ length: vrrp.switchCount }, (_, i) => i + 1).map((sw) => (
+                    <Button
+                      key={sw}
+                      type="button"
+                      size="sm"
+                      variant={(vrrp.firstMasterSwitch ?? 1) === sw ? 'default' : 'outline'}
+                      aria-pressed={(vrrp.firstMasterSwitch ?? 1) === sw}
+                      onClick={() => setVrrp({ ...vrrp, firstMasterSwitch: sw })}
+                    >
+                      Start with switch {sw}
+                    </Button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  The first VLAN in the table starts on this switch; subsequent VLANs cycle through the cluster and wrap back to switch 1. Per-VLAN overrides still take precedence.
+                </p>
               </div>
             )}
             <p className="text-xs text-muted-foreground">
@@ -801,6 +827,7 @@ const VossVrrpBuilder: React.FC = () => {
                               size="sm"
                               className="h-8 w-8 p-0"
                               variant={effectiveMasters[index] === sw ? 'default' : 'outline'}
+                              aria-pressed={effectiveMasters[index] === sw}
                               onClick={() =>
                                 updateRow(index, { masterSwitch: row.masterSwitch === sw ? undefined : sw })
                               }
@@ -852,7 +879,7 @@ const VossVrrpBuilder: React.FC = () => {
                   </Button>
                 </div>
               </div>
-              <Textarea readOnly value={config} className="h-96 font-mono text-xs" />
+              <Textarea readOnly aria-label="Generated VOSS configuration" value={config} className="h-96 font-mono text-xs" />
             </div>
           )}
         </div>

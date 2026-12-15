@@ -9,3 +9,8 @@
 - [x] Add switch-scoped validation, CSV template/import and grouped CLI output.
 - [x] Add upload and editable switch names without changing manual defaults.
 - [x] Verify unit tests, browser import, copy and downloads.
+
+# VRRP first master switch
+
+- [x] Add a first-master choice shared by table and CLI round-robin allocation.
+- [x] Verify allocation, priorities, overrides and cluster-size changes with tests and browser checks.

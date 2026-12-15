@@ -83,12 +83,14 @@ export const computeMasterSwitch = (
   vlanId: number,
   index: number,
   switchCount: number,
-  mode: MasterMode
+  mode: MasterMode,
+  firstMasterSwitch = 1
 ): number => {
   const count = Math.max(1, switchCount);
+  const first = isValidMasterSwitch(firstMasterSwitch, count) ? firstMasterSwitch : 1;
   switch (mode) {
     case 'alternate':
-      return (index % count) + 1;
+      return ((index + first - 1) % count) + 1;
     case 'parity':
       return (vlanId % 2 === 0 ? 1 : Math.min(2, count)) as number;
     case 'first':
@@ -115,6 +117,7 @@ export interface VrrpOptions {
   mltIds?: number[];
   vrid?: VridOptions;
   masterMode?: MasterMode;
+  firstMasterSwitch?: number;
   layer2Only?: boolean;
   defaultVrf?: string;
   dhcpEnabled?: boolean;
@@ -485,7 +488,7 @@ export const generateVossVrrpConfig = (rows: VlanRow[], vrrp: VrrpOptions): stri
       const vrid = row.vrid ?? computeVrid(row.vlanId, rowIndex, vrrp.vrid ?? defaultVridOptions);
       const addr = getSubnetAddressing(row.subnet, vrrp.useFirstIps, switchCount);
       const interfaceIp = addr.switchIps[s];
-      const master = row.masterSwitch ?? computeMasterSwitch(row.vlanId, rowIndex, switchCount, vrrp.masterMode ?? 'first');
+      const master = row.masterSwitch ?? computeMasterSwitch(row.vlanId, rowIndex, switchCount, vrrp.masterMode ?? 'first', vrrp.firstMasterSwitch);
       const masterIndex = Math.min(Math.max(master, 1), switchCount) - 1;
       const distance = (s - masterIndex + switchCount) % switchCount;
       const priority = Math.max(1, vrrp.priority - distance * 20);
