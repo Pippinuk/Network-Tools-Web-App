@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { nameVlansWithPrefix } from '@/lib/vlanNamingUtils';
 import NetboxExportGenerator from './NetboxExportGenerator';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -44,6 +46,7 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
   const [expandedSubnet, setExpandedSubnet] = useState<string | null>(null);
   const [vlanIds, setVlanIds] = useState<Record<number, number>>({});
   const [vlanNames, setVlanNames] = useState<Record<number, string>>({});
+  const [vlanNamePrefix, setVlanNamePrefix] = useState('');
   const { toast } = useToast();
 
   // Initialize VLAN IDs based on session storage with default starting at 2
@@ -100,6 +103,14 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
     return `VLAN-${vlanId}`;
   };
 
+  const getVlanId = (index: number): number =>
+    vlanIds[index] || (parseInt(sessionStorage.getItem('startingVlanId') || '2', 10) + index);
+
+  const applyVlanNamePrefix = () => {
+    setVlanNames(nameVlansWithPrefix(subnets.map((_, index) => getVlanId(index)), vlanNamePrefix));
+    toast({ title: 'VLAN names updated', description: `Renamed ${subnets.length} VLANs. You can still edit individual names below.` });
+  };
+
   const toggleExpand = (subnet: string) => {
     setExpandedSubnet(expandedSubnet === subnet ? null : subnet);
   };
@@ -148,6 +159,26 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
         <section aria-label="VLAN settings" className="rounded-lg border bg-muted/20 p-4">
           <h3 className="font-medium mb-3">VLAN settings</h3>
           {vlanSettings}
+          <div className="space-y-2">
+            <Label htmlFor="vlanNamePrefix">VLAN name prefix</Label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Input
+                id="vlanNamePrefix"
+                placeholder="e.g. Office-"
+                value={vlanNamePrefix}
+                onChange={(e) => setVlanNamePrefix(e.target.value)}
+                aria-describedby="vlanNamePrefixHelp"
+                className="sm:max-w-sm"
+              />
+              <Button variant="outline" onClick={applyVlanNamePrefix} disabled={!vlanNamePrefix.trim()}>
+                Apply to all VLANs
+              </Button>
+            </div>
+            <p id="vlanNamePrefixHelp" className="text-xs text-muted-foreground">
+              The prefix is followed directly by each VLAN ID (e.g. Office-100). Include any space or separator you want.
+              Applying it replaces all current VLAN names; you can edit individual names afterwards.
+            </p>
+          </div>
         </section>
         <p className="text-sm text-muted-foreground">
           Edit VLAN names here. Use the details button to see addresses, subnet masks and host ranges.
@@ -166,7 +197,7 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
             </TableHeader>
             <TableBody>
               {subnets.map((subnet, index) => {
-                const currentVlanId = vlanIds[index] || (parseInt(sessionStorage.getItem('startingVlanId') || '2', 10) + index);
+                const currentVlanId = getVlanId(index);
                 const isExpanded = expandedSubnet === subnet.subnet;
                 
                 return [
@@ -279,7 +310,7 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
         <section aria-label="Export results" className="border-t pt-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-medium">Export results</h3>
+              <h3 className="text-lg font-medium">Export results</h3>
               <p className="text-sm text-muted-foreground">Download subnet details or choose a NetBox import below.</p>
             </div>
             <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-2">

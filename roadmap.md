@@ -1,3 +1,9 @@
+# Subnet Slicer VLAN naming
+
+- [x] Match the export heading font and size to NetBox CSV Export.
+- [x] Add explicit bulk prefix naming while preserving individual edits and NetBox export names.
+- [x] Verify naming, excluded IDs, exports and heading styles with tests and browser checks.
+
 # Throughput initial state
 
 - [x] Hide estimates until a setting changes and clear them again on Reset.
