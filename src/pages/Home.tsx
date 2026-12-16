@@ -14,7 +14,7 @@ const Home = () => {
       id: 'subnet',
       group: 'Network Tools',
       title: 'Subnet Slicer',
-      description: 'Divide IP subnets by VLAN count, target mask, or IP range. Export netbox-ready CSVs or send the subnets to the VOSS VLAN & VRRP Builder.',
+      description: 'Divide IP subnets by VLAN count, target mask, or IP range. Export NetBox-ready CSVs or send the subnets to the VOSS VLAN & VRRP Builder.',
       icon: Network,
       path: '/subnet',
       color: 'bg-primary/10 text-primary',

@@ -29,14 +29,14 @@ const NetboxExportGenerator: React.FC<NetboxExportGeneratorProps> = ({ subnets, 
 
   const exportPrefixes = () => {
     const csv = generateNetboxPrefixesCsv(subnets, vlanIds, vlanNames, originalSubnet);
-    downloadFile(csv, `netbox-prefixes-${stamp()}.csv`, 'text/csv');
-    toast({ title: "netbox prefixes exported", description: `${subnets.length} prefixes ready for import.` });
+    downloadFile(csv, `NetBox-prefixes-${stamp()}.csv`, 'text/csv');
+    toast({ title: "NetBox prefixes exported", description: `${subnets.length} prefixes ready for import.` });
   };
 
   const exportVlans = () => {
     const csv = generateNetboxVlansCsv(subnets, vlanIds, vlanNames);
-    downloadFile(csv, `netbox-vlans-${stamp()}.csv`, 'text/csv');
-    toast({ title: "netbox VLANs exported", description: `${subnets.length} VLANs ready for import.` });
+    downloadFile(csv, `NetBox-vlans-${stamp()}.csv`, 'text/csv');
+    toast({ title: "NetBox VLANs exported", description: `${subnets.length} VLANs ready for import.` });
   };
 
   return (
@@ -44,22 +44,22 @@ const NetboxExportGenerator: React.FC<NetboxExportGeneratorProps> = ({ subnets, 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-medium flex items-center gap-2">
           <Database className="size-5" />
-          netbox CSV Export
+          NetBox CSV Export
         </h3>
         <div className="flex flex-wrap gap-2">
           <Button onClick={exportPrefixes} variant="outline" className="gap-2">
             <Download className="size-4" />
-            netbox Prefixes CSV
+            NetBox Prefixes CSV
           </Button>
           <Button onClick={exportVlans} variant="outline" className="gap-2">
             <Download className="size-4" />
-            netbox VLANs CSV
+            NetBox VLANs CSV
           </Button>
         </div>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        Download the VLAN IDs and names from the table above as CSVs for netbox bulk import
+        Download the VLAN IDs and names from the table above as CSVs for NetBox bulk import
         (IPAM &gt; Prefixes &gt; Import and IPAM &gt; VLANs &gt; Import).
       </p>
 
