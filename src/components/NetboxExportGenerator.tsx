@@ -47,11 +47,11 @@ const NetboxExportGenerator: React.FC<NetboxExportGeneratorProps> = ({ subnets, 
           NetBox CSV Export
         </h3>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={exportPrefixes} className="gap-2">
+          <Button onClick={exportPrefixes} variant="outline" className="gap-2">
             <Download className="size-4" />
             NetBox Prefixes CSV
           </Button>
-          <Button onClick={exportVlans} variant="secondary" className="gap-2">
+          <Button onClick={exportVlans} variant="outline" className="gap-2">
             <Download className="size-4" />
             NetBox VLANs CSV
           </Button>
@@ -64,7 +64,7 @@ const NetboxExportGenerator: React.FC<NetboxExportGeneratorProps> = ({ subnets, 
       </p>
 
       <div className="text-xs text-muted-foreground pt-2 space-y-1">
-        <p className="flex items-center gap-1 text-amber-500">
+        <p className="flex items-center gap-1 text-destructive">
           <AlertTriangle className="size-3.5" />
           <strong>Note:</strong> Import VLANs first if you want prefixes linked to VLANs by VID.
         </p>
