@@ -30,7 +30,7 @@ const VossVrrp = () => (
         </p>
       </section>
 
-      <aside aria-label="Subnet Slicer tip" className="mb-6 flex items-start gap-3 rounded-xl border border-[hsl(var(--guidance-red)/0.2)] bg-[hsl(var(--guidance-red)/0.06)] p-4 text-[hsl(var(--guidance-red))]">
+      <aside aria-label="Subnet Slicer tip" className="mb-6 flex items-start gap-3 rounded-xl border border-[hsl(var(--guidance-green)/0.2)] bg-[hsl(var(--guidance-green)/0.06)] p-4 text-[hsl(var(--guidance-green))]">
         <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
         <p className="text-sm leading-relaxed">
           Want a head start? Use the{' '}

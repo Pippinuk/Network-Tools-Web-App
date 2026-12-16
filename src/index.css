@@ -28,7 +28,7 @@
     
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
-    --guidance-red: 0 38% 42%;
+    --guidance-green: 148 35% 32%;
     
     --border: 214 32% 91%;
     --input: 214 32% 91%;
@@ -61,7 +61,7 @@
  
     --destructive: 0 63% 31%;
     --destructive-foreground: 210 40% 98%;
-    --guidance-red: 0 55% 76%;
+    --guidance-green: 148 40% 72%;
  
     --border: 217 33% 17%;
     --input: 217 33% 17%;
