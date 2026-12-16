@@ -311,7 +311,7 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-lg font-medium">Export results</h3>
-              <p className="text-sm text-muted-foreground">Download subnet details or choose a NetBox import below.</p>
+              <p className="text-sm text-muted-foreground">Download subnet details or choose a netbox import below.</p>
             </div>
             <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-2">
               <FileDown className="size-4" />

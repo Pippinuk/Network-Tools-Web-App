@@ -154,7 +154,7 @@ const Index = () => {
               Divide IP Subnets & Generate Network Configurations
             </h1>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Enter your IP subnet in CIDR notation, divide it into equal subnets for each VLAN, and automatically generate CSV exports ready for NetBox import.
+              Enter your IP subnet in CIDR notation, divide it into equal subnets for each VLAN, and automatically generate CSV exports ready for netbox import.
             </p>
           </div>
         </section>

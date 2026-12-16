@@ -13,7 +13,7 @@ SwitchCraft is a browser-based toolkit for network engineers. Generate network c
 - **PAN-OS Subinterfaces:** Define Layer 3 subinterfaces manually or through CSV, including IPv4/IPv6, ARP, NDP and DDNS settings, with configuration and Terraform output.
 
 ### Network Tools
-- **Subnet Slicer:** Divide subnets by VLAN count, target mask or IP range, with CSV and NetBox-ready export options and a hand-off to the VOSS VLAN & VRRP Builder.
+- **Subnet Slicer:** Divide subnets by VLAN count, target mask or IP range, with CSV and netbox-ready export options and a hand-off to the VOSS VLAN & VRRP Builder.
 - **Throughput Calculator:** Estimate single-stream transfer times using data size, bandwidth, latency, overhead, packet loss and fixed or auto-tuned TCP windows, with bottleneck and bandwidth-delay-product results.
 
 Generated configurations should be reviewed against your device models, software versions and network requirements before use. SwitchCraft generates output; it does not connect to or configure your devices.
