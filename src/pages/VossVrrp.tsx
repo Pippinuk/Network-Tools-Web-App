@@ -1,9 +1,10 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Separator } from '@/components/ui/separator';
 import Logo from '@/components/Logo';
 import Navigation from '@/components/Navigation';
 import VossVrrpBuilder from '@/components/VossVrrpBuilder';
-import { Server } from 'lucide-react';
+import { Info, Server } from 'lucide-react';
 
 const VossVrrp = () => (
   <div className="min-h-screen bg-gradient-to-b from-background to-muted/30 flex flex-col theme-transition">
@@ -28,6 +29,16 @@ const VossVrrp = () => (
           VLAN creation, I-SID assignment and VRRP configuration for your VOSS cluster.
         </p>
       </section>
+
+      <aside aria-label="Subnet Slicer tip" className="mb-6 flex items-start gap-3 rounded-xl border border-[hsl(var(--guidance-red)/0.2)] bg-[hsl(var(--guidance-red)/0.06)] p-4 text-[hsl(var(--guidance-red))]">
+        <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <p className="text-sm leading-relaxed">
+          Want a head start? Use the{' '}
+          <Link to="/subnet" className="font-semibold underline underline-offset-4">Subnet Slicer</Link>{' '}
+          to plan your subnets, then select <strong>Send subnets to VOSS generator</strong> in its results
+          to pre-populate this builder. You can review and adjust the fields here before generating your configuration.
+        </p>
+      </aside>
 
       <div className="glass-panel p-6">
         <VossVrrpBuilder />
