@@ -17,7 +17,7 @@ const groups = [
   {
     title: 'Extreme Networks',
     tools: [
-      { to: '/voss', label: 'VOSS VLAN / I-SID / VRRP', icon: Server },
+      { to: '/voss', label: 'VOSS VLAN & VRRP Builder', icon: Server },
       { to: '/voss-flex-uni', label: 'VOSS Flex-UNI Ports', icon: Plug },
     ],
   },

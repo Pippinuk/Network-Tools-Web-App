@@ -21,7 +21,7 @@ const VossVrrp = () => (
           Extreme Networks VOSS
         </div>
         <h1 className="mt-4 text-3xl md:text-4xl font-bold tracking-tight">
-          VOSS VLAN, I-SID &amp; VRRP Config Generator
+          VOSS VLAN &amp; VRRP Builder
         </h1>
         <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
           Define VLANs and subnets manually, split a supernet automatically, or import a CSV — then generate
