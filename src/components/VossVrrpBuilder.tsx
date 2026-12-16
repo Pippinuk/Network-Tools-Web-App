@@ -49,6 +49,7 @@ import {
 } from '@/lib/vossUtils';
 import { isValidSubnet } from '@/lib/subnetUtils';
 import { downloadFile } from '@/lib/exportUtils';
+import { resolveSubnetVossImport, type SubnetVossImport } from '@/lib/subnetVossImport';
 
 type Mode = 'auto' | 'manual' | 'csv';
 
@@ -112,28 +113,10 @@ const VossVrrpBuilder: React.FC = () => {
     sessionStorage.removeItem('vossImport');
 
     try {
-      const payload = JSON.parse(raw) as {
-        subnets?: string[];
-        startingVlanId?: number;
-        excludedVlans?: string;
-        source?: string;
-      };
-      const list = (payload.subnets ?? []).filter(Boolean);
-      if (!list.length) return;
-
+      const payload = JSON.parse(raw) as SubnetVossImport;
+      const imported = resolveSubnetVossImport(payload, defaultIsid);
+      if (!imported.length) return;
       const start = payload.startingVlanId && payload.startingVlanId >= 2 ? payload.startingVlanId : 2;
-      const excludedList = parseNumberList(payload.excludedVlans ?? '');
-      const ids = buildVlanIdRange(start, list.length, excludedList);
-
-      const imported: VlanRow[] = list.map((subnet, index) => {
-        const id = ids[index] ?? start + index;
-        return {
-          vlanId: id,
-          name: `VLAN-${id}`,
-          subnet,
-          isid: computeIsid(id, defaultIsid),
-        };
-      });
 
       setRows(imported);
       setCsvErrors([]);
@@ -142,10 +125,10 @@ const VossVrrpBuilder: React.FC = () => {
       setExcluded(payload.excludedVlans ?? '');
       toast({
         title: 'Subnets imported',
-        description: `${imported.length} subnets from the Subnet Slicer${payload.source ? ` (${payload.source})` : ''} loaded.`,
+        description: `${imported.length} subnets with their VLAN IDs and names from the Subnet Slicer${payload.source ? ` (${payload.source})` : ''} loaded.`,
       });
     } catch {
-      // ignore malformed payloads
+      toast({ title: 'Import failed', description: 'The Subnet Slicer results could not be read. Please send them again.', variant: 'destructive' });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

@@ -1,3 +1,9 @@
+# Subnet Slicer to VOSS hand-off
+
+- [x] Carry displayed VLAN IDs and names into VOSS without regenerating them.
+- [x] Add an export icon to the Export results heading.
+- [x] Verify names, defaults, device validation, exports and hand-off behaviour.
+
 # Subnet Slicer VLAN naming
 
 - [x] Match the export heading font and size to NetBox CSV Export.

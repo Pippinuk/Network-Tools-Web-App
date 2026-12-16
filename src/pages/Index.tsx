@@ -9,6 +9,7 @@ import SubnetForm from '@/components/SubnetForm';
 import SubnetResult from '@/components/SubnetResult';
 import Navigation from '@/components/Navigation';
 import { divideSubnet, divideSubnetByMask, divideRange } from '@/lib/subnetUtils';
+import { type SubnetVlanPlanRow } from '@/lib/subnetVossImport';
 import { Network, Github, AlertTriangle } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
 
@@ -72,13 +73,13 @@ const Index = () => {
     }
   };
 
-  const sendToVossBuilder = () => {
-    if (!subnets.length) return;
+  const sendToVossBuilder = (rows: SubnetVlanPlanRow[]) => {
+    if (!rows.length) return;
     const start = parseInt(startingVlanId, 10);
     sessionStorage.setItem(
       'vossImport',
       JSON.stringify({
-        subnets: subnets.map((s) => s.subnet),
+        rows,
         startingVlanId: isNaN(start) ? 2 : start,
         excludedVlans,
         source: originalSubnet,

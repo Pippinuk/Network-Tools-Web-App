@@ -16,4 +16,4 @@
 - Keep VOSS Flex-UNI port parsing, validation and command generation in `src/lib/vossFlexUniUtils.ts`; each entry pairs a port list with one I-SID and every action is an independent toggle, so the page only renders drafts and never builds commands itself.
 - Flex-UNI CSV imports validate atomically through the shared helpers; group DNS names case-insensitively in first-seen order and scope port conflicts per switch. Switch names appear only as `#` headers, keeping device identity out of CLI commands.
 
-- Subnet Slicer renders one editable results table in `SubnetResult`; pass its current VLAN IDs and names to NetBox exports so the displayed rows and downloads stay aligned.
+- Subnet Slicer renders one editable results table in `SubnetResult`; pass its resolved VLAN IDs and names to NetBox exports and the VOSS hand-off so rows, downloads and imported configs stay aligned. VOSS validates imported rows by its device rules rather than silently renumbering or renaming them.

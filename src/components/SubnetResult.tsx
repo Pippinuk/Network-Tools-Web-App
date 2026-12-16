@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { nameVlansWithPrefix } from '@/lib/vlanNamingUtils';
+import { buildSubnetVlanPlan, type SubnetVlanPlanRow } from '@/lib/subnetVossImport';
 import NetboxExportGenerator from './NetboxExportGenerator';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -32,7 +33,7 @@ interface SubnetResultProps {
   calculationMethod?: 'vlans' | 'mask';
   className?: string;
   vlanSettings?: React.ReactNode;
-  onSendToVoss?: () => void;
+  onSendToVoss?: (rows: SubnetVlanPlanRow[]) => void;
 }
 
 const SubnetResult: React.FC<SubnetResultProps> = ({ 
@@ -310,7 +311,10 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
         <section aria-label="Export results" className="border-t pt-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-lg font-medium">Export results</h3>
+              <h3 className="text-lg font-medium flex items-center gap-2">
+                <FileDown className="size-5" aria-hidden="true" />
+                Export results
+              </h3>
               <p className="text-sm text-muted-foreground">Download subnet details or choose a NetBox import below.</p>
             </div>
             <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-2">
@@ -328,7 +332,11 @@ const SubnetResult: React.FC<SubnetResultProps> = ({
         {onSendToVoss && (
           <div className="border-t pt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">Need switch commands instead?</p>
-            <Button onClick={onSendToVoss} variant="secondary" className="gap-2 whitespace-normal h-auto py-2">
+            <Button onClick={() => onSendToVoss(buildSubnetVlanPlan(
+              subnets,
+              Object.fromEntries(subnets.map((_, index) => [index, getVlanId(index)])),
+              vlanNames,
+            ))} variant="secondary" className="gap-2 whitespace-normal h-auto py-2">
               <Server className="size-4 shrink-0" />
               Send subnets to VOSS generator
               <ArrowRight className="size-4 shrink-0" />
