@@ -377,13 +377,13 @@ export const parseVlanCsv = (
       continue;
     }
 
-    let vrid: number | undefined = vridRaw ? parseInt(vridRaw, 10) : undefined;
+    const vrid: number | undefined = vridRaw ? parseInt(vridRaw, 10) : undefined;
     if (vrid !== undefined && !isValidVrid(vrid)) {
       errors.push(`Line ${lineNo}: invalid VRRP instance ID "${vridRaw}" (1-255)`);
       continue;
     }
 
-    let masterSwitch: number | undefined = masterRaw ? parseInt(masterRaw, 10) : undefined;
+    const masterSwitch: number | undefined = masterRaw ? parseInt(masterRaw, 10) : undefined;
     if (masterSwitch !== undefined && (!Number.isInteger(masterSwitch) || masterSwitch < 1 || masterSwitch > 8)) {
       errors.push(`Line ${lineNo}: invalid VRRP master switch "${masterRaw}"`);
       continue;
